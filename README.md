@@ -32,3 +32,12 @@ cd test && LD_LIBRARY_PATH=/workspace/.local/sysroot/usr/lib/x86_64-linux-gnu py
 
 ## 배포
 GitHub `haebollag/haebollag-stock` → Azure Static Web Apps `haebollag-stock` → Squarespace DNS `stock` CNAME → `https://stock.haebollag.com`
+
+## 배포 상태 (2026-12-25)
+- 라이브: https://stock.haebollag.com (HTTPS 200, 인증서 CN=stock.haebollag.com, GeoTrust TLS RSA CA G1, 2026-12-25~2027-06-25; http→301)
+- GitHub: https://github.com/haebollag/haebollag-stock (public) · 워크플로 `.github/workflows/azure-static-web-apps-lemon-sand-01d146810.yml` (push 시 자동 배포)
+- Azure Static Web App: `haebollag-stock` · 리소스 그룹 `haebollag-stock_group` · Free · centralus · 기본 주소 https://lemon-sand-01d146810.4.azurestaticapps.net
+- Squarespace DNS: `CNAME stock → lemon-sand-01d146810.4.azurestaticapps.net` 1건만 추가(기존 www·monday·MX·SPF·DKIM·@ 불변)
+- GitHub App(pickle) 접근 저장소에 `haebollag-stock` 추가(권한 승인 후 푸시 완료)
+- 라이브 검증: `test/verify_live.py` → 31/31 PASS (실서버 헤더·sha256 일치·CSP·manifest·아이콘·SW 제어·캐시에 api.monday.com 없음·Playwright 흐름)
+- 스크린샷: `preview/live_stock_01_auth.png`, `preview/live_stock_02_home.png`, `preview/live_stock_03_settle.png`
