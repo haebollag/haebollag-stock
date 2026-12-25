@@ -101,7 +101,7 @@ class MockMonday:
             b = self.boards.get(v['b'])
             incoming = json.loads(v.get('cv') or '{}')
             self.next_id += 1
-            item = {'id': str(self.next_id), 'name': v['name'], 'group': 'topics', 'cv': {}}
+            item = {'id': str(self.next_id), 'name': v['name'], 'group': v.get('g') or v.get('group_id') or 'topics', 'cv': {}}
             self._apply_cv(item['cv'], incoming)
             b['items'].append(item)
             return 200, {'data': {'create_item': {'id': item['id']}}}

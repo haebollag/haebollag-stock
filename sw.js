@@ -1,6 +1,6 @@
 /* 해볼락 재고 서비스워커 — 네트워크 우선(network-first), 오프라인일 때만 캐시 사용.
  * api.monday.com 요청은 절대 가로채거나 캐시하지 않는다. */
-const CACHE = 'haebollag-stock-v1';
+const CACHE = 'haebollag-stock-v2';
 const SHELL = ['/', '/index.html', '/manifest.json', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png', '/favicon-32.png'];
 
 self.addEventListener('install', (event) => {

@@ -76,6 +76,10 @@ h1,h2,h3,p{margin:0}
 .seg-btn.on{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px rgba(90,60,30,.12)}
 .seg-btn .cnt{font-size:12px;font-weight:600;background:var(--chip);border-radius:999px;padding:1px 8px;color:var(--ink)}
 .seg-btn .lowdot{color:var(--bad);font-size:12px;font-weight:800}
+.addrow{display:flex;justify-content:flex-end;margin:-4px 0 10px}
+.add-item-btn{border:1px solid var(--accent);background:var(--surface);color:var(--accent);border-radius:13px;padding:9px 14px;font-weight:700;font-size:14px;line-height:1.2;display:inline-flex;align-items:center;gap:4px}
+.add-item-btn:active{transform:scale(.97)}
+@media (min-width:820px){ .addrow{margin:-6px 0 10px} }
 
 .cards{display:grid;gap:12px}
 @media (min-width:820px){ .cards{grid-template-columns:1fr 1fr} .main{padding-left:20px;padding-right:20px} }
@@ -197,10 +201,15 @@ var CFG = {
   stockBoardId: '5033096366',    /* 재고 품목 */
   historyBoardId: '5033096412',  /* 입출고 이력 */
   stock: { type:'status', qty:'numeric_mmacfm06', consign:'numeric_mmacybsj', avg:'numeric_mmac6p5x', baseCost:'numeric_mmac2tz5', minStock:'numeric_mmaczbbr', unit:'text_mmac5gtp', note:'text_mmacefea', person:'person' },
+  stockGroups: { '완제품':'topics', '원자재':'group_mmacr1vs' },  /* 재고 품목 보드 그룹 ID */
   hist: { date:'date_mmac57bc', type:'color_mmacz28t', itemName:'text_mmac11vj', itemId:'text_mmac1prz', qty:'numeric_mmacw9zs', snapshot:'numeric_mmac1cxh', price:'numeric_mmacaaqv', margin:'numeric_mmacysaw', memo:'text_mmaczjbs', person:'multiple_person_mmacyd4' }
 };
 var LS_KEY = 'haebollag_stock_v1';
 var OUT_TYPES = ['판매','위탁','행사','증정','파손'];
+/* 새 품목 기본값 — 구분별 단위·부족 기준 (시트에서 직접 수정 가능) */
+var TYPE_DEFAULTS = { '완제품': { unit:'개', min:5 }, '원자재': { unit:'롤', min:2 } };
+/* 새 품목 기본 담당자 — 정지수(monday 사용자 ID). 토큰이 아닌 공개 사용자 ID */
+var DEFAULT_ASSIGNEE = { id: 124053756, name: '정지수' };
 var HIST_TYPES = ['입고','판매','위탁','행사','증정','파손','실사'];
 var UNIT_PRICE_ONLY = true;
 
@@ -226,6 +235,7 @@ var state = {
 var deferredInstall = null;
 var currentOut = { id: null, type: '판매' };
 var currentCount = { id: null };
+var currentAdd = { type: '완제품' };
 
 function loadPrefs(){
   try{
@@ -411,6 +421,33 @@ function doSaveBaseCost(it, value){
   var cv = {}; cv[CFG.stock.baseCost] = value;
   return updateItemColumns(it.id, cv);
 }
+function doAddItem(f){
+  /* 재고 품목 보드에 create_item → 초기 수량 > 0이면 입출고 이력에 입고(초기 등록) 1건 */
+  var cv = {};
+  cv[CFG.stock.type] = { label: f.type };
+  cv[CFG.stock.qty] = f.qty;
+  cv[CFG.stock.consign] = 0;
+  cv[CFG.stock.avg] = f.price;
+  if(f.baseCost > 0) cv[CFG.stock.baseCost] = f.baseCost;
+  cv[CFG.stock.minStock] = f.minStock;
+  cv[CFG.stock.unit] = f.unit;
+  if(f.note) cv[CFG.stock.note] = f.note;
+  cv[CFG.stock.person] = { personsAndTeams: [{ id: DEFAULT_ASSIGNEE.id, kind: 'person' }] };
+  var groupId = CFG.stockGroups[f.type] || CFG.stockGroups['완제품'];
+  return gql('mutation($b:ID!, $g:String!, $name:String!, $cv:JSON!){ create_item(board_id:$b, group_id:$g, item_name:$name, column_values:$cv){ id } }',
+      { b: state.stockBoardId, g: groupId, name: f.name, cv: JSON.stringify(cv) })
+    .then(function(d){
+      var id = d && d.create_item && d.create_item.id;
+      if(!id) throw new ApiError('create_failed', 'monday가 새 품목 ID를 돌려주지 않았어요. 잠시 후 다시 확인해 주세요.');
+      if(!(f.qty > 0)) return { id: id, history: false };
+      var memo = '초기 등록' + (f.note ? ' · ' + f.note : '');
+      return createHistory({ date: todayStr(), type: '입고', itemName: f.name, itemId: id, qty: f.qty, snapshot: f.price, memo: memo })
+        .then(function(){ return { id: id, history: true }; })
+        .catch(function(err){
+          throw new ApiError('partial', '품목은 추가됐지만 초기 입고 이력을 남기지 못했어요. (' + ((err && err.message) || '오류') + ')');
+        });
+    });
+}
 
 function computeMonthly(){
   var start = state.period.start, end = state.period.end;
@@ -482,6 +519,7 @@ function homeHtml(){
   h += '<section class="hero"><div class="hero-l">총 재고금액 · 사무실 + 위탁</div>' +
        '<div class="hero-val">' + fmtWon(total) + '</div>' +
        '<div class="hero-sub">품목 ' + items.length + '종 · ' + (shortCount ? '부족 ' + shortCount + '종 확인 필요' : '부족 품목 없음') + '</div></section>';
+  h += '<div class="addrow"><button type="button" class="add-item-btn" data-act="openAddItem">+ 품목 추가</button></div>';
   h += '<div class="seg" role="tablist">' +
     '<button type="button" role="tab" aria-selected="' + (state.typeTab==='완제품') + '" class="seg-btn ' + (state.typeTab==='완제품'?'on':'') + '" data-act="switchType" data-type="완제품">완제품 <span class="cnt">' + cntDone + '</span>' + (lowDone ? '<span class="lowdot">부족 ' + lowDone + '</span>' : '') + '</button>' +
     '<button type="button" role="tab" aria-selected="' + (state.typeTab!=='완제품') + '" class="seg-btn ' + (state.typeTab!=='완제품'?'on':'') + '" data-act="switchType" data-type="원자재">원자재 <span class="cnt">' + cntRaw + '</span>' + (lowRaw ? '<span class="lowdot">부족 ' + lowRaw + '</span>' : '') + '</button>' +
@@ -700,6 +738,60 @@ function openCost(id){
     '<button type="button" class="btn primary block" data-act="submitCost" data-id="' + esc(it.id) + '">기준 원가 저장</button>'
   );
 }
+function addTypeChipsHtml(){
+  return ['완제품','원자재'].map(function(t){
+    var on = (t === currentAdd.type);
+    return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-act="pickAddType" data-type="' + t + '" aria-pressed="' + on + '">' + t + '</button>';
+  }).join('');
+}
+function updateAddPreview(){
+  var prev = document.getElementById('addPrev'); if(!prev) return;
+  var type = currentAdd.type;
+  var name = readVal('addName');
+  var unit = readVal('addUnit') || TYPE_DEFAULTS[type].unit;
+  var mEl = document.getElementById('addMin'); var minStock = (mEl && mEl.value !== '') ? num(mEl.value) : TYPE_DEFAULTS[type].min;
+  var qEl = document.getElementById('addQty'); var qty = (qEl && qEl.value !== '') ? num(qEl.value) : 0;
+  var pEl = document.getElementById('addPrice'); var price = (pEl && pEl.value !== '') ? num(pEl.value) : 0;
+  var bEl = document.getElementById('addBase'); var base = (bEl && bEl.value !== '') ? num(bEl.value) : 0;
+  var line = '<b>' + esc(type) + '</b>' + (name ? ' · <b>' + esc(name) + '</b>' : '') + ' · 단위 ' + esc(unit) + ' · 부족 기준 ' + fmt(minStock);
+  if(qty > 0){
+    line += '<br>초기 <b>' + fmt(qty) + esc(unit) + '</b> 입고 · 평균 매입단가 <b>' + fmtWon(price) + '</b> · 입고 이력(초기 등록) 1건도 함께 남겨요';
+  } else {
+    line += '<br>초기 수량 0 — 품목만 등록하고 입고 이력은 남기지 않아요';
+  }
+  if(base > 0) line += ' · 기준원가 <b>' + fmtWon(base) + '</b> 적용';
+  prev.innerHTML = line;
+}
+function openAddItem(){
+  currentAdd.type = (state.typeTab === '원자재') ? '원자재' : '완제품';
+  var d = TYPE_DEFAULTS[currentAdd.type];
+  openSheet(
+    sheetHead('품목 추가') +
+    '<p class="sheet-note" style="margin-bottom:6px">monday <b>재고 품목</b> 보드에 새 품목을 바로 만들어요. 담당자는 <b>' + esc(DEFAULT_ASSIGNEE.name) + '</b>로 지정돼요.</p>' +
+    '<div class="chips" role="radiogroup" aria-label="구분">' + addTypeChipsHtml() + '</div>' +
+    '<label class="field"><span>품목명 *</span><input id="addName" type="text" autocomplete="off" placeholder="예: 뾱뾱이 탐험대"></label>' +
+    '<div class="row2">' +
+      '<label class="field"><span>단위</span><input id="addUnit" type="text" autocomplete="off" value="' + esc(d.unit) + '"></label>' +
+      '<label class="field"><span>부족 기준</span><input id="addMin" type="number" inputmode="decimal" min="0" step="any" value="' + d.min + '"></label>' +
+    '</div>' +
+    '<div class="row2">' +
+      '<label class="field"><span>초기 수량</span><input id="addQty" type="number" inputmode="decimal" min="0" step="any" value="0"></label>' +
+      '<label class="field"><span>매입 단가 (원)</span><input id="addPrice" type="number" inputmode="decimal" min="0" step="any" value="0"></label>' +
+    '</div>' +
+    '<p class="sheet-note" style="margin:-4px 2px 4px">비회계 재고(기초이월 등)는 매입 단가를 <b>0원</b>으로 두면 돼요.</p>' +
+    '<div class="row2">' +
+      '<label class="field"><span>기준 원가 (원·선택)</span><input id="addBase" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>' +
+      '<label class="field"><span>비고 (선택)</span><input id="addNote" type="text" placeholder="예: 비회계(기초이월)"></label>' +
+    '</div>' +
+    '<p class="sheet-note" style="margin:0 2px 2px">기준 원가는 직접 제작(3D) 제품의 실제 원가용 — 비우면 평균 매입단가를 써요.</p>' +
+    '<div class="preview" id="addPrev"></div>' +
+    '<button type="button" class="btn primary block" data-act="submitAddItem">품목 추가 저장</button>'
+  );
+  ['addName','addUnit','addMin','addQty','addPrice','addBase','addNote'].forEach(function(id){
+    var el = document.getElementById(id); if(el) el.addEventListener('input', updateAddPreview);
+  });
+  updateAddPreview();
+}
 function updateSettlePreview(it){
   var prev = document.getElementById('prev'); if(!prev) return;
   var el = document.getElementById('fRemain'); if(!el || el.value === ''){ prev.innerHTML = '매장에 남은 수량을 입력하면 판매 수량이 자동으로 계산돼요.'; return; }
@@ -772,6 +864,7 @@ document.addEventListener('click', function(e){
   if(act === 'closeSheet'){ closeSheet(); return; }
   if(act === 'switchView'){ state.view = el.dataset.view; render(); return; }
   if(act === 'switchType'){ state.typeTab = el.dataset.type; render(); return; }
+  if(act === 'openAddItem'){ if(state.loading) return; openAddItem(); return; }
 
   var id = el.dataset.id;
   if(act === 'openReceive'){ openReceive(id); return; }
@@ -785,6 +878,16 @@ document.addEventListener('click', function(e){
     document.querySelectorAll('.sheet .chip[data-act="pickType"]').forEach(function(c){ var on = c.dataset.type === currentOut.type; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true':'false'); });
     var pf = document.getElementById('priceField'); if(pf) pf.style.display = (currentOut.type === '판매') ? '' : 'none';
     if(it) updateOutPreview(it);
+    return;
+  }
+  if(act === 'pickAddType'){
+    var nt = el.dataset.type; if(!TYPE_DEFAULTS[nt]) return;
+    var prevDef = TYPE_DEFAULTS[currentAdd.type], nextDef = TYPE_DEFAULTS[nt];
+    currentAdd.type = nt;
+    document.querySelectorAll('.sheet .chip[data-act="pickAddType"]').forEach(function(c){ var on = c.dataset.type === nt; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true':'false'); });
+    var uEl = document.getElementById('addUnit'); if(uEl && (uEl.value.trim() === '' || uEl.value.trim() === prevDef.unit)) uEl.value = nextDef.unit;
+    var mnEl = document.getElementById('addMin'); if(mnEl && (mnEl.value.trim() === '' || mnEl.value.trim() === String(prevDef.min))) mnEl.value = String(nextDef.min);
+    updateAddPreview();
     return;
   }
   if(act === 'chipMemo'){
@@ -839,6 +942,47 @@ document.addEventListener('click', function(e){
     var rs = num(sEl.value);
     var pEl = document.getElementById('fPrice'); var ps = (pEl && pEl.value !== '') ? num(pEl.value) : null;
     busyRun(el, '저장 중…', function(){ return doConsignSettle(its, { remaining: rs, price: ps, date: readVal('fDate') || todayStr() }).then(function(){ return refreshAfterChange('위탁 정산 완료 · 판매 수량 ' + fmt(its.consign - rs) + '개'); }); });
+    return;
+  }
+  if(act === 'submitAddItem'){
+    if(state.busy) return;
+    var anName = readVal('addName');
+    if(!anName){ toast('품목명을 입력해 주세요'); var anEl = document.getElementById('addName'); if(anEl) anEl.focus(); return; }
+    var dup = state.items.some(function(x){ return String(x.name || '').trim() === anName; });
+    if(dup){ toast('이미 같은 이름의 품목이 있어요: ' + anName); return; }
+    var anType = currentAdd.type;
+    var anUnit = readVal('addUnit') || TYPE_DEFAULTS[anType].unit;
+    var anMinEl = document.getElementById('addMin');
+    var anMin = (anMinEl && anMinEl.value !== '') ? num(anMinEl.value) : TYPE_DEFAULTS[anType].min;
+    if(anMin < 0){ toast('부족 기준은 0 이상이어야 해요'); return; }
+    var anQtyEl = document.getElementById('addQty');
+    var anQty = (anQtyEl && anQtyEl.value !== '') ? num(anQtyEl.value) : 0;
+    if(anQty < 0){ toast('초기 수량은 0 이상이어야 해요'); return; }
+    var anPEl = document.getElementById('addPrice');
+    var anPrice = (anPEl && anPEl.value !== '') ? num(anPEl.value) : 0;
+    if(anPrice < 0){ toast('매입 단가는 0 이상이어야 해요'); return; }
+    var anBEl = document.getElementById('addBase');
+    var anBase = (anBEl && anBEl.value !== '') ? num(anBEl.value) : 0;
+    if(anBase < 0){ toast('기준 원가는 0 이상이어야 해요'); return; }
+    var anNote = readVal('addNote');
+    var anf = { type: anType, name: anName, unit: anUnit, minStock: anMin, qty: anQty, price: anPrice, baseCost: anBase, note: anNote };
+    state.busy = true; var oldLabel = el.textContent; el.textContent = '저장 중…'; el.disabled = true;
+    doAddItem(anf).then(function(r){
+      state.busy = false;
+      state.view = 'home'; state.typeTab = anf.type;
+      toast(r.history ? '품목을 추가했어요 · 초기 입고 이력도 남겼어요' : '품목을 추가했어요');
+      closeSheet();
+      return loadAll();
+    }).catch(function(err){
+      state.busy = false;
+      if(err && err.code === 'partial'){
+        closeSheet(); toast(err.message); loadAll();
+      } else {
+        el.textContent = oldLabel; el.disabled = false;
+        var emsg = (err && err.message) ? err.message : '알 수 없는 오류';
+        toast((err && err.code === 'graphql' ? 'monday가 저장을 거절했어요 · ' : '품목을 추가하지 못했어요 · ') + emsg);
+      }
+    });
     return;
   }
   if(act === 'saveToken'){

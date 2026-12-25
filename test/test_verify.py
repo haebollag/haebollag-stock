@@ -75,6 +75,27 @@ def card_text(page, name):
         return c ? c.innerText.replace(/\\n/g, ' | ') : null;
     }""", name)
 
+def cv_of(item, cid):
+    return item['cv'][cid][0] if cid in item['cv'] else None
+
+def create_req_for(name):
+    for q, v in reversed(mock.requests):
+        if 'create_item' in q and v.get('name') == name:
+            return v
+    return None
+
+def add_sheet_defaults(page):
+    return page.evaluate("""() => ({
+        unit: document.getElementById('addUnit').value,
+        min: document.getElementById('addMin').value,
+        qty: document.getElementById('addQty').value,
+        price: document.getElementById('addPrice').value,
+        base: document.getElementById('addBase').value,
+        note: document.getElementById('addNote').value,
+        on: [...document.querySelectorAll('.chip[data-act=\"pickAddType\"]')].filter(c => c.classList.contains('on')).map(c => c.dataset.type),
+        text: document.querySelector('.sheet').innerText,
+    })""")
+
 srv = serve()
 with sync_playwright() as pw:
     browser = pw.chromium.launch(headless=True)
@@ -323,6 +344,176 @@ with sync_playwright() as pw:
     t.ok(sw <= iw, '1280 월말정산 가로 넘침 0')
     dp.close()
 
+    # ── S8b. + 품목 추가 → monday 재고 품목 보드 create_item
+    today = time.strftime('%Y-%m-%d')
+    page.click('[data-act="switchView"][data-view="home"]')
+    page.wait_for_selector('[data-act="openAddItem"]')
+    ab = page.locator('[data-act="openAddItem"]').bounding_box()
+    t.ok(ab is not None and ab['x'] >= 0 and ab['x'] + ab['width'] <= 390 and ab['y'] > 0, '+ 품목 추가 버튼 390x844 뷰포트 안: ' + str(ab))
+    t.ok(page.inner_text('[data-act="openAddItem"]').strip() == '+ 품목 추가', '+ 품목 추가 버튼 라벨')
+    sw, iw = overflow(page)
+    t.ok(sw <= iw, '품목 추가 버튼 추가 후 390x844 가로 넘침 0')
+    page.screenshot(path=os.path.join(ROOT, 'preview', 'local_02_home_light_390x844.png'))
+
+    # 기본값: 현재 탭(완제품) → 단위 개 · 부족 기준 5 · 초기 0 · 단가 0 · 담당자 정지수 안내
+    page.click('[data-act="openAddItem"]'); page.wait_for_selector('#addName')
+    d = add_sheet_defaults(page)
+    t.ok(d['on'] == ['완제품'], '추가 시트: 현재 탭 완제품이 기본 선택')
+    t.ok(d['unit'] == '개' and d['min'] == '5', '추가 시트: 완제품 기본 단위 개 · 부족 기준 5')
+    t.ok(d['qty'] == '0' and d['price'] == '0' and d['base'] == '' and d['note'] == '', '추가 시트: 초기 0 · 단가 0 · 기준원가/비고 빈값')
+    t.ok('정지수' in d['text'], '추가 시트: 담당자 정지수 안내')
+    t.ok('0원' in d['text'], '추가 시트: 비회계 0원 안내 한 줄')
+    t.ok(page.locator('#addUnit').is_editable() and page.locator('#addMin').is_editable(), '추가 시트: 단위·부족 기준 직접 수정 가능')
+    sw, iw = overflow(page)
+    t.ok(sw <= iw, '추가 시트 390x844 가로 넘침 0')
+    page.click('[data-act="closeSheet"]')
+
+    # 원자재 탭 → 기본값 롤 · 2
+    page.click('[data-act="switchType"][data-type="원자재"]')
+    page.click('[data-act="openAddItem"]'); page.wait_for_selector('#addName')
+    d = add_sheet_defaults(page)
+    t.ok(d['on'] == ['원자재'] and d['unit'] == '롤' and d['min'] == '2', '추가 시트: 원자재 탭 기본값 롤 · 2')
+    # 구분 칩을 바꾸면 직접 손대지 않은 기본값만 따라 바뀐다
+    page.click('.chip[data-act="pickAddType"][data-type="완제품"]')
+    d2 = add_sheet_defaults(page)
+    t.ok(d2['on'] == ['완제품'] and d2['unit'] == '개' and d2['min'] == '5', '구분 칩 완제품 전환 → 기본 단위/부족 기준 개·5')
+    page.fill('#addUnit', '박스')
+    page.click('.chip[data-act="pickAddType"][data-type="원자재"]')
+    t.ok(page.input_value('#addUnit') == '박스', '직접 수정한 단위는 구분 전환해도 유지')
+    t.ok(page.input_value('#addMin') == '2', '기본값이었던 부족 기준은 구분 따라 2로')
+    page.click('[data-act="closeSheet"]')
+
+    # A. 원자재 · 비회계(0원) · 초기 3롤
+    hist_before = len(mock.hist_rows())
+    page.click('[data-act="openAddItem"]'); page.wait_for_selector('#addName')
+    page.fill('#addName', '테스트 원자재 롤'); page.fill('#addQty', '3'); page.fill('#addNote', '비회계(기초이월)')
+    pv = page.inner_text('#addPrev')
+    t.ok('초기 3롤 입고' in pv and '₩0' in pv and '입고 이력(초기 등록)' in pv, '추가 미리보기: 초기 3롤 · 단가 0원 · 초기 등록 이력 안내')
+    page.wait_for_timeout(450)
+    page.evaluate("() => document.getElementById('toast').classList.remove('show')")
+    page.screenshot(path=os.path.join(ROOT, 'preview', 'local_08_add_item_390x844.png'))
+    submit_sheet(page, 'submitAddItem')
+    t.ok('품목을 추가했어요' in page.inner_text('#toast'), '추가 성공 토스트')
+    it = mock.stock('테스트 원자재 롤')
+    t.ok(it['group'] == 'group_mmacr1vs', '원자재: 그룹 group_mmacr1vs')
+    t.ok(cv_of(it, 'status') == '원자재' and cv_of(it, 'text_mmac5gtp') == '롤' and cv_of(it, 'numeric_mmaczbbr') == '2', '원자재: 구분 원자재 · 단위 롤 · 부족 기준 2')
+    t.ok(cv_of(it, 'numeric_mmacfm06') == '3' and cv_of(it, 'numeric_mmacybsj') == '0' and cv_of(it, 'numeric_mmac6p5x') == '0', '원자재: 초기 3 · 위탁 0 · 평균단가 0(비회계)')
+    t.ok(cv_of(it, 'numeric_mmac2tz5') is None, '원자재: 기준 원가 비우면 전송 안 함')
+    t.ok(cv_of(it, 'text_mmacefea') == '비회계(기초이월)', '원자재: 비고 저장')
+    t.ok(cv_of(it, 'person') == '정지수' and it['cv']['person'][1] == {'personsAndTeams': [{'id': 124053756, 'kind': 'person'}]}, '원자재: 담당자 정지수(124053756, kind person)')
+    req = create_req_for('테스트 원자재 롤')
+    rcv = json.loads(req['cv']) if req else {}
+    t.ok(req and req['b'] == STOCK_BOARD and req['g'] == 'group_mmacr1vs', 'payload: 재고 품목 보드 + 원자재 그룹')
+    t.ok(set(rcv.keys()) == {'status','numeric_mmacfm06','numeric_mmacybsj','numeric_mmac6p5x','numeric_mmaczbbr','text_mmac5gtp','text_mmacefea','person'}, 'payload: 컬럼 ID 정확')
+    t.ok(rcv.get('status') == {'label': '원자재'}, 'payload: status label 원자재')
+    t.ok(rcv.get('person') == {'personsAndTeams': [{'id': 124053756, 'kind': 'person'}]}, 'payload: person 정지수 124053756')
+    hr = mock.hist_rows()
+    t.ok(len(hr) == hist_before + 1, '초기 수량 > 0 → 입출고 이력 1건 추가')
+    h = hr[-1]['cv']
+    t.ok(h['color_mmacz28t'][0] == '입고' and h['numeric_mmacw9zs'][0] == '3' and h['numeric_mmac1cxh'][0] == '0', '초기 이력: 입고 · 수량 3 · 스냅샷 0')
+    t.ok(h['text_mmac11vj'][0] == '테스트 원자재 롤' and h['text_mmac1prz'][0] == it['id'], '초기 이력: 품목명 · 새 품목 ID')
+    t.ok(h['text_mmaczjbs'][0].startswith('초기 등록') and '비회계(기초이월)' in h['text_mmaczjbs'][0], '초기 이력: 메모 초기 등록')
+    t.ok(h['date_mmac57bc'][0] == today, '초기 이력: 날짜 오늘')
+    # 목록 즉시 반영 + 탭 자동 전환
+    c = card_text(page, '테스트 원자재 롤')
+    t.ok(c is not None and '3' in c and '롤' in c and '비회계(기초이월)' in c, '추가 후 목록 즉시 반영(원자재 카드)')
+    t.ok('부족' not in c, '추가 카드: 총 3 > 기준 2 → 부족 배지 없음')
+    t.ok(page.locator('.seg-btn.on').inner_text().startswith('원자재'), '추가 후 해당 구분 탭 자동 전환(원자재)')
+
+    # B. 완제품 · 초기 0 → 이력 없음
+    page.click('[data-act="switchType"][data-type="완제품"]')
+    hist_before = len(mock.hist_rows())
+    page.click('[data-act="openAddItem"]'); page.wait_for_selector('#addName')
+    page.fill('#addName', '테스트 완제품 제로')
+    t.ok('입고 이력은 남기지 않아요' in page.inner_text('#addPrev'), '미리보기: 초기 0이면 이력 없음 안내')
+    submit_sheet(page, 'submitAddItem')
+    t.ok(page.inner_text('#toast').strip() == '품목을 추가했어요', '초기 0 토스트에는 이력 문구 없음')
+    it = mock.stock('테스트 완제품 제로')
+    t.ok(it['group'] == 'topics' and cv_of(it, 'status') == '완제품' and cv_of(it, 'text_mmac5gtp') == '개' and cv_of(it, 'numeric_mmaczbbr') == '5', '완제품: 그룹 topics · 구분 완제품 · 단위 개 · 부족 기준 5')
+    t.ok(cv_of(it, 'numeric_mmacfm06') == '0' and cv_of(it, 'numeric_mmac6p5x') == '0' and cv_of(it, 'text_mmacefea') is None, '완제품: 초기 0 · 단가 0 · 비고 없음')
+    t.ok(len(mock.hist_rows()) == hist_before, '초기 수량 0 → 이력 추가 없음')
+    c = card_text(page, '테스트 완제품 제로')
+    t.ok(c is not None and '부족 · 기준 5' in c, '완제품 추가 카드 표시(부족 기준 5)')
+
+    # C. 완제품 · 초기 10 · 단가 3000 · 기준원가 1500 · 단위/부족 기준 수정
+    hist_before = len(mock.hist_rows())
+    page.click('[data-act="openAddItem"]'); page.wait_for_selector('#addName')
+    page.fill('#addName', '테스트 3D 퍼즐'); page.fill('#addUnit', '세트'); page.fill('#addMin', '3')
+    page.fill('#addQty', '10'); page.fill('#addPrice', '3000'); page.fill('#addBase', '1500'); page.fill('#addNote', '직접 제작')
+    pv = page.inner_text('#addPrev')
+    t.ok('₩3,000' in pv and '초기 10세트' in pv and '기준원가 ₩1,500 적용' in pv and '부족 기준 3' in pv, '미리보기: 수정 단위·단가·기준원가 반영')
+    submit_sheet(page, 'submitAddItem')
+    it = mock.stock('테스트 3D 퍼즐')
+    t.ok(cv_of(it, 'numeric_mmacfm06') == '10' and cv_of(it, 'numeric_mmac6p5x') == '3000' and cv_of(it, 'numeric_mmac2tz5') == '1500', '3D 퍼즐: 수량 10 · 평균단가 3000 · 기준원가 1500')
+    t.ok(cv_of(it, 'text_mmac5gtp') == '세트' and cv_of(it, 'numeric_mmaczbbr') == '3' and cv_of(it, 'text_mmacefea') == '직접 제작', '3D 퍼즐: 단위 세트 · 부족 기준 3 · 비고 저장')
+    h = mock.hist_rows()[-1]['cv']
+    t.ok(len(mock.hist_rows()) == hist_before + 1 and h['color_mmacz28t'][0] == '입고' and h['numeric_mmacw9zs'][0] == '10' and h['numeric_mmac1cxh'][0] == '3000', '3D 퍼즐: 초기 입고 이력 수량 10 · 스냅샷 3000')
+    c = card_text(page, '테스트 3D 퍼즐')
+    t.ok(c is not None and '기준원가 ₩1,500 적용' in c and '₩15,000' in c and '10 세트' in c, '3D 퍼즐 카드: 기준원가 적용 · 재고금액 ₩15,000 · 총 10세트')
+    # 월말 정산도 어긋나지 않는다 (기존 220,000/24,000/112,000/66,000 + 매입 30,000 + 기말 15,000)
+    page.click('[data-act="switchView"][data-view="monthly"]')
+    body = page.inner_text('main')
+    for label, val in (('매입액','₩250,000'), ('매출원가','₩24,000'), ('기말재고','₩127,000'), ('로스','₩66,000')):
+        t.ok(label in body and val in body, f'품목 추가 후 월말 정산: {label} {val}')
+    page.click('[data-act="switchView"][data-view="home"]')
+    page.click('[data-act="switchType"][data-type="완제품"]')
+
+    # D. 검증: 품목명 필수 · 중복 차단
+    n_before = len(mock.boards[STOCK_BOARD]['items'])
+    page.click('[data-act="openAddItem"]'); page.wait_for_selector('#addName')
+    page.click('[data-act="submitAddItem"]'); page.wait_for_timeout(250)
+    t.ok(page.inner_text('#toast') == '품목명을 입력해 주세요' and page.locator('#sheetRoot .sheet').count() == 1, '품목명 비었을 때 차단 + 시트 유지')
+    page.fill('#addName', '뾱뾱이 탐험대')
+    page.click('[data-act="submitAddItem"]'); page.wait_for_timeout(250)
+    t.ok('이미 같은 이름의 품목이 있어요' in page.inner_text('#toast') and page.locator('#sheetRoot .sheet').count() == 1, '중복 품목명 차단')
+    t.ok(len(mock.boards[STOCK_BOARD]['items']) == n_before, '차단 시 monday 호출 없음(품목 수 그대로)')
+    page.fill('#addName', '테스트 일반 품목')
+    page.click('[data-act="submitAddItem"]'); page.wait_for_function("() => document.getElementById('sheetRoot').innerHTML === ''", timeout=10000); wait_loaded(page)
+    t.ok(any(x['name'] == '테스트 일반 품목' for x in mock.boards[STOCK_BOARD]['items']), '검증 차단 후 품목명 수정 → 정상 생성')
+
+    # E. 오류: 429 → 한글 안내 + 시트 유지 + 재시도 성공 (429 응답은 브라우저가 콘솔에 네트워크 오류를 찍으므로 별도 페이지에서 검증)
+    ep = ctx.new_page(); ep.set_viewport_size({'width': 390, 'height': 844})
+    ep.route('https://api.monday.com/v2', make_route())
+    ep.goto(BASE + '/', wait_until='domcontentloaded'); wait_loaded(ep)
+    ep.click('[data-act="openAddItem"]'); ep.wait_for_selector('#addName')
+    ep.fill('#addName', '테스트 재시도 품목')
+    mock.force_status = 429
+    ep.click('[data-act="submitAddItem"]'); ep.wait_for_timeout(800)
+    tt = ep.inner_text('#toast')
+    t.ok('요청이 너무 많아요' in tt, '추가 오류 429: 한글 안내 토스트')
+    t.ok(ep.locator('#sheetRoot .sheet').count() == 1 and ep.locator('[data-act="submitAddItem"]').is_enabled(), '추가 오류: 시트 유지 · 버튼 재활성')
+    t.ok(ep.locator('[data-act="submitAddItem"]').inner_text() == '품목 추가 저장', '추가 오류: 버튼 라벨 복원')
+    mock.force_status = None
+    t.ok(not any(x['name'] == '테스트 재시도 품목' for x in mock.boards[STOCK_BOARD]['items']), '429 시 품목 생성 안 됨')
+    submit_sheet(ep, 'submitAddItem')
+    t.ok(any(x['name'] == '테스트 재시도 품목' for x in mock.boards[STOCK_BOARD]['items']), '재시도 → 품목 생성 성공')
+    t.ok(card_text(ep, '테스트 재시도 품목') is not None, '재시도 후 목록 반영')
+    ep.close()
+
+    # PC 1280x800 추가 시트 + 스크린샷
+    dp2 = ctx.new_page(); dp2.set_viewport_size({'width': 1280, 'height': 800}); dp2.emulate_media(color_scheme='light')
+    dp2.on('console', lambda m: console_errors.append(m.text) if m.type == 'error' else None)
+    dp2.on('pageerror', lambda e: page_errors.append(str(e)))
+    dp2.route('https://api.monday.com/v2', make_route())
+    dp2.goto(BASE + '/', wait_until='domcontentloaded'); wait_loaded(dp2)
+    ab2 = dp2.locator('[data-act="openAddItem"]').bounding_box()
+    t.ok(ab2 is not None and ab2['x'] + ab2['width'] <= 1280, '1280x800 홈: + 품목 추가 버튼 표시')
+    sw, iw = overflow(dp2); t.ok(sw <= iw, '1280x800 홈: 가로 넘침 0')
+    dp2.click('[data-act="openAddItem"]'); dp2.wait_for_selector('#addName'); dp2.wait_for_timeout(400)
+    sw, iw = overflow(dp2); t.ok(sw <= iw, '1280x800 추가 시트: 가로 넘침 0')
+    dp2.screenshot(path=os.path.join(ROOT, 'preview', 'local_09_add_item_1280x800.png'))
+    dp2.close()
+
+    # 다크 모드 추가 시트 넘침 0
+    dk = ctx.new_page(); dk.set_viewport_size({'width': 390, 'height': 844}); dk.emulate_media(color_scheme='dark')
+    dk.on('console', lambda m: console_errors.append(m.text) if m.type == 'error' else None)
+    dk.on('pageerror', lambda e: page_errors.append(str(e)))
+    dk.route('https://api.monday.com/v2', make_route())
+    dk.goto(BASE + '/', wait_until='domcontentloaded'); wait_loaded(dk)
+    dk.click('[data-act="openAddItem"]'); dk.wait_for_selector('#addName'); dk.wait_for_timeout(350)
+    sw, iw = overflow(dk); t.ok(sw <= iw, '다크 390x844 추가 시트: 가로 넘침 0')
+    dk.close()
+
     # manifest / SW / CSP 설정
     mf = page.evaluate("() => fetch('./manifest.json').then(r => r.json())")
     t.ok(mf['name'] == '해볼락 재고' and mf['display'] == 'standalone' and mf['start_url'] == '/', 'manifest: 이름/standalone/start_url')
@@ -364,7 +555,8 @@ with sync_playwright() as pw:
     t.ok('요청이 너무 많아요' in p3.inner_text('.errbox'), '429: 한글 안내')
     mock.force_status = None
     p3.click('[data-act="reload"]'); wait_loaded(p3)
-    t.ok(p3.locator('.card.item').count() == 12, '429 해제 후 다시 시도 → 목록 로드')
+    want_done = sum(1 for x in mock.boards[STOCK_BOARD]['items'] if x['cv'].get('status', ('완제품',))[0] == '완제품')
+    t.ok(p3.locator('.card.item').count() == want_done, f'429 해제 후 다시 시도 → 목록 로드 ({want_done}종)')
     # 네트워크 오류: 라우트 중단
     p3.unroute('https://api.monday.com/v2')
     p3.route('https://api.monday.com/v2', lambda route: route.abort())
