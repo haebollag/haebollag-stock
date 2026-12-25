@@ -7,6 +7,7 @@
   PASS 
   PASS index.html = 로컬 배포본과 sha256 일치
   PASS sw.js 200 + no-store
+  PASS sw.js 캐시 버전 v2
   PASS manifest 200 · standalone
   PASS /icon-192.png 200 PNG (10387 bytes)
   PASS /icon-512.png 200 PNG (27533 bytes)
@@ -25,11 +26,24 @@
   PASS 라이브 홈: 총 재고금액 ₩25,000
   PASS 라이브 판매: 스냅샷 5000 · 마진 (8000-5000)*1=3000
   PASS 라이브 월말정산: 매입 25,000 / 매출원가 5,000 / 기말재고 20,000
+  PASS 라이브 홈: + 품목 추가 버튼 390 뷰포트 안
+  PASS 라이브 추가 시트: 담당자 정지수 · 비회계 0원 안내
+  PASS 라이브 추가 시트: 완제품 기본 단위 개 · 부족 기준 5
+  PASS 라이브 추가: 성공 토스트
+  PASS 라이브 추가: create_item 그룹 topics · 구분 완제품 · 담당자 정지수
+  PASS 라이브 추가: 수량 3 · 단가 2000 · 부족 기준 5 · 단위 개
+  PASS 라이브 추가: person 124053756
+  PASS 라이브 추가: payload 보드/그룹/컬럼 ID
+  PASS 라이브 추가: 초기 등록 입고 이력
+  PASS 라이브 추가: 목록 즉시 반영
+  PASS 라이브 추가 후 총 재고금액 ₩26,000
+  PASS 라이브 추가 후 월말정산: 매입 31,000 / 기말재고 26,000
   PASS 390x844 가로 넘침 0 (390 <= 390)
   PASS 라이브 SW: 등록·제어 active https://stock.haebollag.com/sw.js
   PASS 라이브 SW: 캐시에 api.monday.com 없음
+  PASS 라이브 SW: 캐시 버전 haebollag-stock-v2
   PASS manifest link
   PASS 콘솔 오류 0 (0) []
   PASS 페이지 오류 0 (0) []
 
-=== LIVE PASSED 31 / FAILED 0 ===
+=== LIVE PASSED 45 / FAILED 0 ===

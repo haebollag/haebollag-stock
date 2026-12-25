@@ -40,5 +40,5 @@ GitHub `haebollag/haebollag-stock` → Azure Static Web Apps `haebollag-stock` �
 - Azure Static Web App: `haebollag-stock` · 리소스 그룹 `haebollag-stock_group` · Free · centralus · 기본 주소 https://lemon-sand-01d146810.4.azurestaticapps.net
 - Squarespace DNS: `CNAME stock → lemon-sand-01d146810.4.azurestaticapps.net` 1건만 추가(기존 www·monday·MX·SPF·DKIM·@ 불변)
 - GitHub App(pickle) 접근 저장소에 `haebollag-stock` 추가(권한 승인 후 푸시 완료)
-- 라이브 검증: `test/verify_live.py` → 31/31 PASS (실서버 헤더·sha256 일치·CSP·manifest·아이콘·SW 제어·캐시에 api.monday.com 없음·Playwright 흐름)
-- 스크린샷: `preview/live_stock_01_auth.png`, `preview/live_stock_02_home.png`, `preview/live_stock_03_settle.png`
+- 라이브 검증: `test/verify_live.py` → 45/45 PASS (실서버 헤더·sha256 일치·CSP·manifest·아이콘·SW 제어·캐시 v2에 api.monday.com 없음·Playwright 흐름·`+ 품목 추가`→`create_item` payload·초기 등록 이력·목록 즉시 반영)
+- 스크린샷: `preview/live_stock_01_auth.png`, `preview/live_stock_02_home.png`, `preview/live_stock_03_settle.png`, `preview/live_stock_04_add_item.png` (로컬: `preview/local_08_add_item_390x844.png`, `preview/local_09_add_item_1280x800.png`)
