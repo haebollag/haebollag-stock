@@ -1,0 +1,34 @@
+# 해볼락 재고 (stock.haebollag.com)
+
+지역청년문화 사회적협동조합 **해볼락** 재고 관리 PWA.
+monday.com 비공개 보드 2개(`재고 품목`, `입출고 이력`)와 사용자의 개인 API 토큰으로 동작하는 **단일 정적 사이트**입니다.
+
+## 구조
+- `index.html` — 앱 전체(HTML+CSS+JS 인라인). 토큰은 브라우저 `localStorage`에만 저장, 서버 없음.
+- `manifest.json`, `sw.js` — PWA(설치 가능). 서비스워커는 **네트워크 우선**, `api.monday.com`·비GET 요청은 절대 캐시하지 않음.
+- `staticwebapp.config.json` — Azure Static Web Apps 설정(CSP `connect-src 'self' https://api.monday.com`, `sw.js`·`index.html` no-cache).
+- `make_icons.py` → `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon-32.png` (Pillow 직접 렌더링)
+- `test/test_verify.py` — 로컬 HTTP 서버 + 모의 `api.monday.com/v2`(Playwright) 검증 101건
+- `test/mock_monday.py`, `test/verify_live.py` — 모의 백엔드 / 라이브 검증
+
+## monday.com 보드 (2026-12-25 생성, 비공개 · 구성원 백승열·이산하·정지수)
+- 재고 품목 `5033096366` — 컬럼: 구분(status) `status`, 현재 수량 `numeric_mmacfm06`, 위탁 수량 `numeric_mmacybsj`, 평균 매입단가 `numeric_mmac6p5x`, 기준 원가 `numeric_mmac2tz5`, 부족 기준 `numeric_mmaczbbr`, 단위 `text_mmac5gtp`, 담당자 `person`, 비고 `text_mmacefea`
+- 입출고 이력 `5033096412` — 날짜 `date_mmac57bc`, 유형(status: 입고·판매·위탁·행사·증정·파손·실사) `color_mmacz28t`, 품목명 `text_mmac11vj`, 품목 ID `text_mmac1prz`, 수량 `numeric_mmacw9zs`, 매입단가 스냅샷 `numeric_mmac1cxh`, 판매가 `numeric_mmacaaqv`, 마진 `numeric_mmacysaw`, 거래처·메모 `text_mmaczjbs`, 담당자 `multiple_person_mmacyd4`
+
+보드 ID는 `index.html`의 `CFG` 기본값이며, 앱 내 설정 화면에서 바꿀 수 있습니다. **API 토큰은 코드·저장소에 어디에도 없습니다.**
+
+## 계산 규칙
+- 입고: `(기존수량×기존평균 + 입고수량×입고단가) / (기존수량+입고수량)` → 평균 매입단가 갱신, 이력에 입고단가 스냅샷.
+- 판매: 그 시점의 단가(기준원가가 0보다 크면 기준원가, 아니면 평균 매입단가)를 `매입단가 스냅샷`으로 영구 기록, `마진 = (판매가 − 스냅샷)×수량`.
+- 위탁: 사무실 수량 −, 위탁 수량 + (총 재고 유지). 위탁 정산은 매장 남은 수량만 입력 → `판매 수량 = 위탁 − 남은`, 판매 이력 생성, 남은 수량은 위탁 유지.
+- 실사: 남은 수량 입력 → 차이를 `실사` 이력으로 기록(로스에 포함). 원자재는 `새 롤 개봉 (−1)`·`테스트·실패 인쇄` 칩 제공.
+- 월말 정산 4숫자: 매입액(입고), 매출원가(판매×스냅샷), 기말재고((사무실+위탁)×기준단가), 로스(파손+실사>0 × 스냅샷). 엑셀용 TSV 복사 + BOM 포함 UTF-8 CSV 다운로드.
+
+## 로컬 검증
+```bash
+cd test && LD_LIBRARY_PATH=/workspace/.local/sysroot/usr/lib/x86_64-linux-gnu python3 test_verify.py
+```
+(결과: 101/101 PASS, 콘솔·페이지 오류 0)
+
+## 배포
+GitHub `haebollag/haebollag-stock` → Azure Static Web Apps `haebollag-stock` → Squarespace DNS `stock` CNAME → `https://stock.haebollag.com`
