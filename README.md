@@ -8,7 +8,7 @@ monday.com 비공개 보드 2개(`재고 품목`, `입출고 이력`)와 사용�
 - `manifest.json`, `sw.js` — PWA(설치 가능). 서비스워커는 **네트워크 우선**, `api.monday.com`·비GET 요청은 절대 캐시하지 않음.
 - `staticwebapp.config.json` — Azure Static Web Apps 설정(CSP `connect-src 'self' https://api.monday.com`, `sw.js`·`index.html` no-cache).
 - `make_icons.py` → `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon-32.png` (Pillow 직접 렌더링)
-- `test/test_verify.py` — 로컬 HTTP 서버 + 모의 `api.monday.com/v2`(Playwright) 검증 164건
+- `test/test_verify.py` — 로컬 HTTP 서버 + 모의 `api.monday.com/v2`(Playwright) 검증 188건
 - `test/mock_monday.py`, `test/verify_live.py` — 모의 백엔드 / 라이브 검증
 
 ## monday.com 보드 (2026-12-25 생성, 비공개 · 구성원 백승열·이산하·정지수)
@@ -29,7 +29,10 @@ monday.com 비공개 보드 2개(`재고 품목`, `입출고 이력`)와 사용�
 ```bash
 cd test && LD_LIBRARY_PATH=/workspace/.local/sysroot/usr/lib/x86_64-linux-gnu python3 test_verify.py
 ```
-(결과: 164/164 PASS, 콘솔·페이지 오류 0)
+(결과: 188/188 PASS, 콘솔·페이지 오류 0)
+
+## 업무 포털 복귀 버튼
+- 상단 헤더 왼쪽과 토큰 입력 게이트 왼쪽 위에 **`‹ 업무 포털`** 필 버튼(`https://work.haebollag.com`, 같은 창 이동). finance·hr 앱과 같은 톤·크기(12.5px, 높이 32px, 터치 영역 약 44px). 320px 좁은 폭에서도 헤더 한 줄 유지·가로 넘침 0.
 
 ## 배포
 GitHub `haebollag/haebollag-stock` → Azure Static Web Apps `haebollag-stock` → Squarespace DNS `stock` CNAME → `https://stock.haebollag.com`

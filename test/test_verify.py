@@ -116,12 +116,32 @@ with sync_playwright() as pw:
     t.ok(api_hits['n'] == 0, 'gate: 데이터 요청 0건 (0바이트 노출)')
     t.ok('뾱뾱이' not in body and '필라멘트' not in body, 'gate: 품목 데이터 미노출')
     t.ok(page.locator('.topbar, .tabbar, .hero').count() == 0, 'gate: 앱 UI(헤더/탭/히어로) 미표시')
+    gb = page.locator('.gate a.back')
+    t.ok(gb.count() == 1 and gb.is_visible(), 'gate: ‹ 업무 포털 복귀 버튼 노출')
+    t.ok(gb.get_attribute('href') == 'https://work.haebollag.com' and gb.get_attribute('target') is None, 'gate: 복귀 href · 같은 창 이동')
+    t.ok(gb.inner_text().strip() == '‹ 업무 포털', 'gate: 복귀 버튼 문구 = ‹ 업무 포털')
+    gbb = gb.bounding_box()
+    t.ok(gbb is not None and gbb['x'] >= 0 and gbb['x'] + gbb['width'] <= 390 and gbb['height'] >= 32, 'gate: 390 버튼 뷰포트 안 · 높이 32+ ' + str(gbb))
+    gsw, giw = page.evaluate('() => [document.documentElement.scrollWidth, window.innerWidth]')
+    t.ok(gsw <= giw, f'gate: 가로 넘침 0 ({gsw} <= {giw})')
     page.screenshot(path=os.path.join(ROOT, 'preview', 'local_01_gate_390x844.png'))
 
     # ── S2. 토큰 입력 → 목록 로드
     page.fill('#gateToken', 'test-token')
     page.click('#gateForm button[type="submit"]')
     wait_loaded(page)
+    hb = page.locator('.topbar a.back')
+    t.ok(hb.count() == 1 and hb.is_visible(), 'home: 헤더에 ‹ 업무 포털 버튼 노출')
+    t.ok(hb.get_attribute('href') == 'https://work.haebollag.com' and hb.get_attribute('target') is None, 'home: 복귀 href · 같은 창 이동')
+    t.ok(hb.inner_text().strip() == '‹ 업무 포털', 'home: 복귀 버튼 문구 = ‹ 업무 포털')
+    hbb = hb.bounding_box(); brb = page.locator('.brand').bounding_box(); actb = page.locator('.top-actions').bounding_box()
+    t.ok(hbb is not None and hbb['x'] >= 0 and hbb['x'] + hbb['width'] <= 390 and hbb['height'] >= 32
+         and hbb['x'] + hbb['width'] <= brb['x'] and brb['x'] + brb['width'] <= actb['x'],
+         'home: 390 헤더 버튼 뷰포트 안 · 브랜드/버튼 곁침 없음 ' + str(hbb) + ' / ' + str(brb) + ' / ' + str(actb))
+    hit = page.evaluate("""() => { const a = document.querySelector('.topbar a.back'); const r = a.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      return {top: document.elementFromPoint(cx, r.top - 5) === a, bottom: document.elementFromPoint(cx, r.bottom + 5) === a}; }""")
+    t.ok(hit['top'] and hit['bottom'], 'home: 헤더 버튼 터치 영역 위아래 5px 이상 확장(약 44px) ' + str(hit))
     hero = page.inner_text('.hero')
     t.ok('총 재고금액' in hero and '₩0' in hero, 'home: 초기 총 재고금액 ₩0')
     t.ok(page.locator('.card.item').count() == 12, 'home: 완제품 12종 카드')
@@ -317,6 +337,9 @@ with sync_playwright() as pw:
         wait_loaded(p2)
         sw, iw = overflow(p2)
         t.ok(sw <= iw, f'{scheme} 390x844 가로 넘침 0 (scrollWidth {sw} <= {iw})')
+        bk2 = p2.locator('.topbar a.back')
+        t.ok(bk2.is_visible() and bk2.inner_text().strip() == '‹ 업무 포털', f'{scheme}: 업무 포털 버튼 노출')
+        t.ok(bk2.evaluate("e => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)'"), f'{scheme}: 필 배경색 적용')
         p2.screenshot(path=os.path.join(ROOT, 'preview', f'local_02_home_{scheme}_390x844.png'))
         # 시트(출고) 스크린샷
         if scheme == 'light':
@@ -336,6 +359,7 @@ with sync_playwright() as pw:
     wait_loaded(dp)
     sw, iw = overflow(dp)
     t.ok(sw <= iw, f'1280x800 가로 넘침 0 (scrollWidth {sw} <= {iw})')
+    t.ok(dp.locator('.topbar a.back').is_visible(), '1280: 업무 포털 버튼 노출')
     dp.screenshot(path=os.path.join(ROOT, 'preview', 'local_04_home_1280x800.png'))
     # PC에서도 정산 화면 확인
     dp.click('[data-act="switchView"][data-view="monthly"]')
@@ -343,6 +367,53 @@ with sync_playwright() as pw:
     sw, iw = overflow(dp)
     t.ok(sw <= iw, '1280 월말정산 가로 넘침 0')
     dp.close()
+
+    # ── 업무 포털 복귀 버튼: 320/360 좁은 폭 · 클릭 이동(모의)
+    for w in (320, 360):
+        nc = browser.new_context(viewport={'width': w, 'height': 740}, locale='ko-KR')
+        npg = nc.new_page(); npg.route('https://api.monday.com/v2', make_route())
+        npg.goto(BASE + '/', wait_until='domcontentloaded')
+        npg.fill('#gateToken', 'test-token'); npg.click('#gateForm button[type="submit"]'); wait_loaded(npg)
+        sw_, iw_ = overflow(npg)
+        nbox = npg.locator('.topbar a.back').bounding_box(); nh = npg.locator('.brand h1').bounding_box(); nt = npg.locator('.brand .tag').bounding_box(); na = npg.locator('.top-actions').bounding_box(); nbr = npg.locator('.brand').bounding_box()
+        t.ok(sw_ <= iw_ and nbox is not None and nbox['x'] + nbox['width'] <= w and nbox['x'] + nbox['width'] <= nbr['x'],
+             f'{w}: 헤더 버튼 뷰포트 안 · 가로 넘침 0 ({sw_} <= {iw_})')
+        t.ok(nh['height'] < 30 and nt['height'] < 20 and nh['x'] + nh['width'] <= na['x'],
+             f'{w}: 헤더 한 줄 유지 (h1 {nh["height"]:.1f}px, tag {nt["height"]:.1f}px)')
+        if w == 320:
+            npg.screenshot(path=os.path.join(ROOT, 'preview', 'local_11_home_320x640.png'))
+        nc.close()
+
+    # 게이트(토큰 없음)에서 ‹ 업무 포털 클릭 → 같은 탭 이동
+    gcm = browser.new_context(viewport={'width': 390, 'height': 844}, locale='ko-KR')
+    gpm = gcm.new_page()
+    gpm.route('https://work.haebollag.com/**', lambda route: route.fulfill(
+        status=200, content_type='text/html; charset=utf-8',
+        body='<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>해볼락 업무 포털</title></head><body><h1>해볼락 업무 포털</h1></body></html>'))
+    gpm.goto(BASE + '/', wait_until='domcontentloaded'); gpm.wait_for_selector('.gate-card')
+    gpm.locator('.gate a.back').click()
+    gpm.wait_for_url('https://work.haebollag.com/**', timeout=5000)
+    t.ok(gpm.url.rstrip('/') == 'https://work.haebollag.com' and len(gcm.pages) == 1, 'gate: ‹ 업무 포털 클릭 → 같은 탭 이동')
+    t.ok('업무 포털' in gpm.title(), 'gate: 이동한 업무 포털 페이지 로드')
+    gcm.close()
+
+    # 헤더에서 ‹ 업무 포털 클릭 → 같은 탭 이동 + 미리보기 스크린샷
+    bcm = ctx.new_page(); bcm.set_viewport_size({'width': 390, 'height': 844}); bcm.emulate_media(color_scheme='light')
+    bcm.on('console', lambda m: console_errors.append(m.text) if m.type == 'error' else None)
+    bcm.on('pageerror', lambda e: page_errors.append(str(e)))
+    bcm.route('https://api.monday.com/v2', make_route())
+    bcm.route('https://work.haebollag.com/**', lambda route: route.fulfill(
+        status=200, content_type='text/html; charset=utf-8',
+        body='<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>해볼락 업무 포털</title></head><body><h1>해볼락 업무 포털</h1></body></html>'))
+    bcm.goto(BASE + '/', wait_until='domcontentloaded'); wait_loaded(bcm)
+    bcm.wait_for_timeout(200)
+    bcm.screenshot(path=os.path.join(ROOT, 'preview', 'local_10_back_to_work_390x844.png'))
+    n_pages = len(ctx.pages)
+    bcm.locator('.topbar a.back').click()
+    bcm.wait_for_url('https://work.haebollag.com/**', timeout=5000)
+    t.ok(bcm.url.rstrip('/') == 'https://work.haebollag.com' and len(ctx.pages) == n_pages, 'home: 헤더 버튼 클릭 → https://work.haebollag.com 같은 탭 이동')
+    t.ok('업무 포털' in bcm.title(), 'home: 이동한 업무 포털 페이지 로드')
+    bcm.close()
 
     # ── S8b. + 품목 추가 → monday 재고 품목 보드 create_item
     today = time.strftime('%Y-%m-%d')
@@ -528,6 +599,7 @@ with sync_playwright() as pw:
     caches = page.evaluate("""async () => { const ks = await caches.keys(); const out = {}; for (const k of ks) { const c = await caches.open(k); const rq = await c.keys(); out[k] = rq.map(r => r.url); } return out; }""")
     allurls = [u for arr in caches.values() for u in arr]
     t.ok(len(allurls) > 0 and not any('api.monday.com' in u for u in allurls), 'SW: 캐시에 api.monday.com 없음')
+    t.ok('haebollag-stock-v4' in caches, 'SW: 캐시 버전 haebollag-stock-v4')
     t.ok(any(u.endswith('/index.html') or u == BASE + '/' for u in allurls), 'SW: index 캐시됨')
     swtext = page.evaluate("() => fetch('./sw.js').then(r => r.text())")
     t.ok("url.origin !== self.location.origin" in swtext and "req.method !== 'GET'" in swtext, 'SW 소스: cross-origin·비GET 무개입')
