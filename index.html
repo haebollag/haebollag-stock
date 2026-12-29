@@ -72,17 +72,15 @@ h1,h2,h3,p{margin:0}
   .icon-btn{width:32px;height:32px;font-size:15px}
 }
 
-/* gate */
+/* gate (접근 권한 없음 화면) */
 .gate{position:relative;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 18px}
 .gate-back{position:absolute;top:calc(12px + env(safe-area-inset-top, 0px));left:calc(14px + env(safe-area-inset-left, 0px))}
-.gate-card{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--line);border-radius:26px;padding:28px 22px 24px;box-shadow:var(--shadow);text-align:center}
+.gate-card{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--line);border-radius:26px;padding:28px 22px 24px;box-shadow:var(--shadow);text-align:center}
 .gate-badge{width:72px;height:72px;margin:0 auto 14px;border-radius:22px;background:linear-gradient(145deg,var(--accent-2),var(--accent));display:flex;align-items:center;justify-content:center;font-size:36px}
 .gate-card h1{font-size:20px;margin-bottom:2px}
-.gate-card h2{font-size:26px;letter-spacing:-.03em;margin:8px 0 16px}
-.gate-card .hint{margin-top:12px;font-size:13.5px;color:var(--muted);text-align:left;line-height:1.55}
-.gate-form{display:flex;gap:8px;margin-top:16px}
-.gate-form input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface2);border-radius:12px;padding:12px 12px;font-size:16px}
-.gate-form .btn{flex:none}
+.gate-card h2{font-size:22px;letter-spacing:-.03em;margin:8px 0 12px}
+.gate-card .hint{margin-top:10px;font-size:13.5px;color:var(--muted);text-align:left;line-height:1.55}
+.gate-card .hint.center{text-align:center;color:var(--ink);font-weight:600}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:13px;padding:11px 14px;font-weight:600;text-decoration:none;color:var(--ink)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -96,16 +94,25 @@ h1,h2,h3,p{margin:0}
 .hero{background:linear-gradient(135deg,var(--hero-a),var(--hero-b));color:var(--hero-ink);border-radius:24px;padding:18px 18px 16px;box-shadow:var(--shadow);margin-bottom:14px}
 .hero-l{font-size:13px;opacity:.9}
 .hero-val{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.15;margin-top:2px}
-.hero-sub{font-size:13px;opacity:.88;margin-top:4px}
+.hero-sub{font-size:13px;opacity:.9;margin-top:4px}
+.hero-fa{margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.22);display:flex;justify-content:space-between;gap:8px;font-size:12.5px;opacity:.95}
+.hero-fa b{font-weight:800}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--bg-soft);padding:5px;border-radius:16px;margin-bottom:12px}
 .seg-btn{border:none;background:transparent;border-radius:12px;padding:10px 8px;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--muted)}
 .seg-btn.on{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px rgba(90,60,30,.12)}
 .seg-btn .cnt{font-size:12px;font-weight:600;background:var(--chip);border-radius:999px;padding:1px 8px;color:var(--ink)}
 .seg-btn .lowdot{color:var(--bad);font-size:12px;font-weight:800}
-.addrow{display:flex;justify-content:flex-end;margin:-4px 0 10px}
+.acct-chips{display:flex;gap:5px;overflow-x:auto;padding:2px 2px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.acct-chips::-webkit-scrollbar{display:none}
+.acct-chips .chip{flex:none;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 9px;font-size:12.5px;font-weight:700;color:var(--ink)}
+.acct-chips .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.acct-chips .chip .cnt{font-size:11px;font-weight:800;background:var(--chip);border-radius:999px;padding:0 5px;color:var(--ink)}
+.acct-chips .chip.on .cnt{background:rgba(255,255,255,.24);color:var(--accent-ink)}
+.acct-chips .lowdot{font-size:11px;font-weight:800;background:var(--bad-bg);color:var(--bad);border-radius:999px;padding:0 5px}
+.addrow{display:flex;justify-content:flex-end;margin:-4px 0 8px}
 .add-item-btn{border:1px solid var(--accent);background:var(--surface);color:var(--accent);border-radius:13px;padding:9px 14px;font-weight:700;font-size:14px;line-height:1.2;display:inline-flex;align-items:center;gap:4px}
 .add-item-btn:active{transform:scale(.97)}
-@media (min-width:820px){ .addrow{margin:-6px 0 10px} }
+@media (min-width:820px){ .addrow{margin:-6px 0 8px} }
 
 .cards{display:grid;gap:12px}
 @media (min-width:820px){ .cards{grid-template-columns:1fr 1fr} .main{padding-left:20px;padding-right:20px} }
@@ -115,6 +122,16 @@ h1,h2,h3,p{margin:0}
 .card-head h3{font-size:17px;letter-spacing:-.02em;line-height:1.3}
 .badge{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}
 .badge-low{background:var(--bad-bg);color:var(--bad)}
+.catline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 2px}
+.cat-tag{font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;background:var(--chip);color:var(--ink)}
+.acct-tag{font-size:11.5px;font-weight:800;border-radius:999px;padding:1px 8px;border:1px solid var(--line)}
+.acct-비회계{background:#f3ecd9;color:#6b5320}
+.acct-유형자산{background:#e3e9f4;color:#27436b}
+@media (prefers-color-scheme: dark){
+  .acct-비회계{background:#3b3323;color:#e8d49c}
+  .acct-유형자산{background:#243247;color:#b6cdf2}
+}
+.loc{font-size:11.5px;color:var(--muted)}
 .qtyrow{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:6px;margin:10px 0 6px}
 .qtyrow>div{background:var(--surface2);border-radius:12px;padding:7px 8px;display:flex;flex-direction:column}
 .ql{font-size:11.5px;color:var(--muted)}
@@ -122,11 +139,16 @@ h1,h2,h3,p{margin:0}
 .qtyrow small{font-size:11.5px;color:var(--muted);font-weight:500}
 .meta{font-size:12.5px;color:var(--muted)}
 .meta b{color:var(--ink);font-weight:600}
+.assetbox{background:var(--surface2);border:1px dashed var(--line);border-radius:13px;padding:9px 11px;margin:8px 0 2px;font-size:12.5px;color:var(--muted);line-height:1.6}
+.assetbox b{color:var(--ink);font-weight:700}
+.assetbox .big{font-size:15px}
 .act-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
 .pill{border:1px solid var(--line);background:var(--surface2);border-radius:11px;padding:9px 4px;font-size:14px;font-weight:700}
 .pill.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .pill.ghost{background:transparent;color:var(--muted);font-weight:600}
-.empty{background:var(--surface);border:1px dashed var(--line);border-radius:18px;padding:28px 16px;text-align:center;color:var(--muted)}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:18px;padding:28px 16px;text-align:center;color:var(--muted);line-height:1.7}
+.empty b{color:var(--ink)}
+.empty .btn{margin-top:12px}
 .sec-title{font-size:20px;letter-spacing:-.02em;margin:4px 2px 6px}
 .sub-hint{font-size:13px;color:var(--muted);margin:0 2px 12px}
 
@@ -143,7 +165,8 @@ h1,h2,h3,p{margin:0}
 .hrow-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .hdate{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .hname{font-weight:700;font-size:14.5px}
-.hqty{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
+.hqty{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums;font-size:14.5px}
+.hqty small{font-size:11.5px;font-weight:600;color:var(--muted);margin-left:2px}
 .hmeta{font-size:12.5px;color:var(--muted);margin-top:2px}
 .tbadge{font-size:11.5px;font-weight:800;border-radius:8px;padding:1px 7px;background:var(--chip)}
 .t-입고{background:#dceaca;color:#275b31}
@@ -153,6 +176,10 @@ h1,h2,h3,p{margin:0}
 .t-증정{background:#f3dfd2;color:#7e3d18}
 .t-파손{background:var(--bad-bg);color:var(--bad)}
 .t-실사{background:#e3e3e3;color:#444}
+.t-조정{background:#eee3d3;color:#5d4a35}
+.t-품목생성{background:#e3f0e3;color:#2b5a33}
+.t-품목수정{background:#efe6d8;color:#5b4936}
+.t-보관{background:#333;color:#ddd}
 @media (prefers-color-scheme: dark){
   .t-입고{background:#263d22;color:#a9e0a0}
   .t-판매{background:#4a3a16;color:#f4cf7d}
@@ -160,6 +187,10 @@ h1,h2,h3,p{margin:0}
   .t-행사{background:#38294a;color:#cdb0f0}
   .t-증정{background:#40291a;color:#f0b48f}
   .t-실사{background:#333;color:#ccc}
+  .t-조정{background:#3a3226;color:#d9c7ae}
+  .t-품목생성{background:#233a26;color:#a9dfb0}
+  .t-품목수정{background:#3a3024;color:#d8c5ae}
+  .t-보관{background:#222;color:#bbb}
 }
 .filter-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .filter-row select{flex:1;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:9px 10px;font-size:14px}
@@ -260,23 +291,18 @@ h1,h2,h3,p{margin:0}
 (function(){
 'use strict';
 
-/* ───────────── 설정 기본값 (2026-12-25 생성한 monday 보드) ───────────── */
-var CFG = {
-  tokenUrl: 'https://haebollags-team.monday.com/apps/manage/tokens',
-  stockBoardId: '5033096366',    /* 재고 품목 */
-  historyBoardId: '5033096412',  /* 입출고 이력 */
-  stock: { type:'status', qty:'numeric_mmacfm06', consign:'numeric_mmacybsj', avg:'numeric_mmac6p5x', baseCost:'numeric_mmac2tz5', minStock:'numeric_mmaczbbr', unit:'text_mmac5gtp', note:'text_mmacefea', person:'person' },
-  stockGroups: { '완제품':'topics', '원자재':'group_mmacr1vs' },  /* 재고 품목 보드 그룹 ID */
-  hist: { date:'date_mmac57bc', type:'color_mmacz28t', itemName:'text_mmac11vj', itemId:'text_mmac1prz', qty:'numeric_mmacw9zs', snapshot:'numeric_mmac1cxh', price:'numeric_mmacaaqv', margin:'numeric_mmacysaw', memo:'text_mmaczjbs', person:'multiple_person_mmacyd4' }
-};
-var LS_KEY = 'haebollag_stock_v1';
+/* ───────────── 상수 ───────────── */
+var API_URL = '/api';
 var OUT_TYPES = ['판매','위탁','행사','증정','파손'];
-/* 새 품목 기본값 — 구분별 단위·부족 기준 (시트에서 직접 수정 가능) */
-var TYPE_DEFAULTS = { '완제품': { unit:'개', min:5 }, '원자재': { unit:'롤', min:2 } };
-/* 새 품목 기본 담당자 — 정지수(monday 사용자 ID). 토큰이 아닌 공개 사용자 ID */
-var DEFAULT_ASSIGNEE = { id: 124053756, name: '정지수' };
-var HIST_TYPES = ['입고','판매','위탁','행사','증정','파손','실사'];
-var UNIT_PRICE_ONLY = true;
+var HIST_TYPES = ['입고','판매','위탁','행사','증정','파손','실사','조정','품목생성','품목수정','보관'];
+var ACCT_FILTERS = ['전체','자산','비회계','유형자산'];
+var DEFAULT_SETTINGS = {
+  categories: ['완제품','원자재'],
+  units: ['개','롤','박스','세트'],
+  defaultUnits: { '완제품':'개', '원자재':'롤' },
+  defaultMins: { '완제품':5, '원자재':2 },
+  accountingTypes: ['자산','비회계','유형자산']
+};
 
 function $(s, r){ return (r||document).querySelector(s); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
@@ -288,252 +314,177 @@ function pad2(x){ return String(x).padStart(2,'0'); }
 function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
 function monthStartStr(){ var d=new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-01'; }
 function mmdd(s){ if(!s) return ''; var p=String(s).split('-'); return p.length>=3 ? (p[1]+'.'+p[2]) : s; }
+function signed(n){ n = Number(n)||0; if(n > 0) return '+' + fmt(n); if(n < 0) return '−' + fmt(-n); return '0'; }
+function nowKst(){ var d=new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes()); }
+function cloneSettings(s){
+  return {
+    categories: (s.categories||[]).slice(), units: (s.units||[]).slice(),
+    defaultUnits: Object.assign({}, s.defaultUnits||{}), defaultMins: Object.assign({}, s.defaultMins||{}),
+    accountingTypes: (s.accountingTypes||[]).slice()
+  };
+}
+function mergeSettings(s){
+  var d = cloneSettings(DEFAULT_SETTINGS);
+  if(!s || typeof s !== 'object') return d;
+  if(Array.isArray(s.categories) && s.categories.length) d.categories = s.categories.slice();
+  if(Array.isArray(s.units)) d.units = s.units.slice();
+  if(s.defaultUnits && typeof s.defaultUnits === 'object') d.defaultUnits = Object.assign(d.defaultUnits, s.defaultUnits);
+  if(s.defaultMins && typeof s.defaultMins === 'object') d.defaultMins = Object.assign(d.defaultMins, s.defaultMins);
+  if(Array.isArray(s.accountingTypes) && s.accountingTypes.length) d.accountingTypes = s.accountingTypes.slice();
+  return d;
+}
 
 /* ───────────── 상태 ───────────── */
 var state = {
-  token: '', stockBoardId: CFG.stockBoardId, historyBoardId: CFG.historyBoardId,
-  items: [], history: [], userId: null, loaded: false, loading: false, loadError: null,
-  view: 'home', typeTab: '완제품', histFilter: '전체',
+  user: null, settings: cloneSettings(DEFAULT_SETTINGS), mode: '', version: '', today: todayStr(),
+  items: [], logs: [], summary: emptySummary(),
+  loaded: false, loading: false, loadError: null, blocked: null,
+  view: 'home', acctFilter: '전체', histFilter: '전체',
   period: { start: monthStartStr(), end: todayStr() },
-  busy: false
+  busy: false, lastLoadedAt: '', histLimit: 200
 };
 var deferredInstall = null;
 var currentOut = { id: null, type: '판매' };
 var currentCount = { id: null };
-var currentAdd = { type: '완제품' };
+var currentAdd = { category: '완제품', acct: '자산' };
+var currentEdit = { id: null, category: '완제품', acct: '자산' };
 
-function loadPrefs(){
-  try{
-    var raw = localStorage.getItem(LS_KEY);
-    if(!raw) return;
-    var o = JSON.parse(raw);
-    if(o && typeof o === 'object'){
-      if(typeof o.token === 'string') state.token = o.token;
-      if(o.stockBoardId) state.stockBoardId = String(o.stockBoardId);
-      if(o.historyBoardId) state.historyBoardId = String(o.historyBoardId);
-    }
-  }catch(e){}
-}
-function savePrefs(){
-  try{ localStorage.setItem(LS_KEY, JSON.stringify({ token: state.token, stockBoardId: state.stockBoardId, historyBoardId: state.historyBoardId })); }catch(e){}
-}
+function emptySummary(){ return { activeCount:0, archivedCount:0, lowCount:0, inventoryValue:0, fixedAssetCost:0, fixedAssetAccumDepr:0, fixedAssetBookValue:0, fixedAssetCount:0, nonAccountingCount:0, assetCount:0 }; }
 
-/* ───────────── monday API ───────────── */
+/* ───────────── API (/api → Cloudflare Pages Worker → Apps Script) ───────────── */
 function ApiError(code, message){ this.code = code; this.message = message; }
 ApiError.prototype = Object.create(Error.prototype);
 
-function gql(query, variables){
-  return fetch('https://api.monday.com/v2', {
+function api(action, payload){
+  return fetch(API_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': state.token },
-    body: JSON.stringify({ query: query, variables: variables || {} })
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: action, payload: payload || {} })
   }).then(function(res){
-    if(res.status === 401) throw new ApiError('unauthorized', '토큰이 만료되었거나 잘못되었어요. 설정에서 토큰을 다시 확인해 주세요.');
-    if(res.status === 429) throw new ApiError('rate_limit', '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.');
-    if(!res.ok) throw new ApiError('http', 'monday 서버 오류가 났어요 (' + res.status + '). 잠시 후 다시 시도해 주세요.');
-    return res.json();
-  }).catch(function(err){
-    if(err instanceof ApiError) throw err;
-    throw new ApiError('network', '네트워크 연결을 확인해 주세요. (오프라인이거나 monday 응답이 막혔어요)');
-  }).then(function(data){
-    if(data && data.errors && data.errors.length){
-      throw new ApiError('graphql', data.errors[0].message || 'monday 요청이 거절되었어요.');
-    }
-    return data.data;
+    return res.text().then(function(txt){
+      var data = null;
+      try{ data = JSON.parse(txt); }catch(e){ data = null; }
+      if(!data || typeof data !== 'object'){
+        if(res.status === 0 || res.type === 'opaqueredirect') throw new ApiError('auth', '로그인이 만료됐어요 — 페이지를 새로고침해 다시 로그인해 주세요.');
+        throw new ApiError('bad_response', '서버 응답을 읽지 못했어요 (' + res.status + '). 잠시 뒤 다시 시도해 주세요.');
+      }
+      if(data.ok === true) return data.data || {};
+      var err = data.error || {};
+      throw new ApiError(err.code || ('http_' + res.status), err.message || '요청을 처리하지 못했어요.');
+    });
+  }, function(){
+    throw new ApiError('network', '서버에 연결하지 못했어요. 로그인이 만료됐다면 페이지를 새로고침해 다시 로그인해 주세요.');
   });
-}
-
-function fetchBoardItems(boardId){
-  var out = []; var cursor = null; var pages = 0;
-  function next(){
-    return gql('query($id:ID!, $cursor:String){ boards(ids:[$id]) { items_page(limit: 200, cursor:$cursor) { cursor items { id name group { id title } column_values { id text value } } } } }', { id: boardId, cursor: cursor })
-      .then(function(d){
-        var b = d.boards && d.boards[0];
-        if(!b) throw new ApiError('not_found', '보드를 찾을 수 없어요. 설정의 보드 ID를 확인해 주세요.');
-        var page = b.items_page;
-        out = out.concat(page.items || []);
-        cursor = page.cursor || null; pages++;
-        if(cursor && pages < 10) return next();
-        return out;
-      });
-  }
-  return next();
-}
-
-function parseStockItem(raw){
-  var cv = {}; (raw.column_values||[]).forEach(function(c){ cv[c.id] = c; });
-  function txt(id){ return (cv[id] && cv[id].text) || ''; }
-  function n(id){ return num(cv[id] && cv[id].text); }
-  return { id: raw.id, name: raw.name, groupId: raw.group && raw.group.id, groupTitle: raw.group && raw.group.title,
-    type: (txt(CFG.stock.type) || '완제품'), qty: n(CFG.stock.qty), consign: n(CFG.stock.consign), avg: n(CFG.stock.avg),
-    baseCost: n(CFG.stock.baseCost), minStock: n(CFG.stock.minStock), unit: txt(CFG.stock.unit) || '개',
-    note: txt(CFG.stock.note), person: txt(CFG.stock.person) };
-}
-function parseHistItem(raw){
-  var cv = {}; (raw.column_values||[]).forEach(function(c){ cv[c.id] = c; });
-  function txt(id){ return (cv[id] && cv[id].text) || ''; }
-  function nn(id){ return numOrNull(cv[id] && cv[id].text); }
-  var date = '';
-  try{ var v = JSON.parse((cv[CFG.hist.date] && cv[CFG.hist.date].value) || '{}'); if(v && v.date) date = v.date; }catch(e){}
-  if(!date) date = txt(CFG.hist.date);
-  return { id: raw.id, name: raw.name, date: date, type: txt(CFG.hist.type), itemName: txt(CFG.hist.itemName),
-    itemId: txt(CFG.hist.itemId), qty: nn(CFG.hist.qty), snapshot: nn(CFG.hist.snapshot), price: nn(CFG.hist.price),
-    margin: nn(CFG.hist.margin), memo: txt(CFG.hist.memo), person: txt(CFG.hist.person) };
 }
 
 function loadAll(){
-  if(!state.token) return Promise.resolve();
-  state.loading = true; state.loadError = null; render();
-  return Promise.all([
-    fetchBoardItems(state.stockBoardId),
-    fetchBoardItems(state.historyBoardId),
-    gql('{ me { id name email } }')
-  ]).then(function(r){
-    state.items = r[0].map(parseStockItem);
-    state.history = r[1].map(parseHistItem);
-    state.userId = r[2].me ? r[2].me.id : null;
+  if(state.loading) return Promise.resolve();
+  state.loading = true; state.loadError = null; state.blocked = null; render();
+  return api('me').then(function(me){
+    state.user = me.user || null;
+    state.mode = me.mode || '';
+    state.version = me.version || '';
+    state.today = me.today || todayStr();
+    state.settings = mergeSettings(me.settings);
+    return Promise.all([
+      api('listItems', {}),
+      api('listLog', { limit: 5000 })
+    ]);
+  }).then(function(r){
+    var li = r[0] || {}, lg = r[1] || {};
+    state.items = li.items || [];
+    state.summary = {
+      activeCount: Number(li.activeCount)||0, archivedCount: Number(li.archivedCount)||0, lowCount: Number(li.lowCount)||0,
+      inventoryValue: Number(li.inventoryValue)||0, fixedAssetCost: Number(li.fixedAssetCost)||0,
+      fixedAssetAccumDepr: Number(li.fixedAssetAccumDepr)||0, fixedAssetBookValue: Number(li.fixedAssetBookValue)||0,
+      fixedAssetCount: Number(li.fixedAssetCount)||0, nonAccountingCount: Number(li.nonAccountingCount)||0,
+      assetCount: Number(li.assetCount)||0
+    };
+    state.logs = lg.logs || [];
     state.loading = false; state.loaded = true; state.loadError = null;
+    state.lastLoadedAt = nowKst();
     render();
   }).catch(function(err){
-    state.loading = false; state.loadError = (err && err.message) || '불러오지 못했어요.';
-    if(err && err.code === 'unauthorized'){ /* 토큰은 남겨두고 오류 안내 + 설정에서 다시 입력 */ }
+    state.loading = false;
+    if(err && err.code === 'FORBIDDEN'){
+      state.blocked = { code: err.code, message: err.message || '접근 권한이 없어요.' };
+    } else {
+      state.loadError = (err && err.message) || '불러오지 못했어요.';
+    }
     render();
   });
 }
 
-function createHistory(rec){
-  var cv = {};
-  if(rec.date) cv[CFG.hist.date] = { date: rec.date };
-  if(rec.type) cv[CFG.hist.type] = { label: rec.type };
-  cv[CFG.hist.itemName] = rec.itemName;
-  cv[CFG.hist.itemId] = String(rec.itemId);
-  if(rec.qty !== undefined) cv[CFG.hist.qty] = rec.qty;
-  if(rec.snapshot !== undefined && rec.snapshot !== null) cv[CFG.hist.snapshot] = rec.snapshot;
-  if(rec.price !== undefined && rec.price !== null) cv[CFG.hist.price] = rec.price;
-  if(rec.margin !== undefined && rec.margin !== null) cv[CFG.hist.margin] = rec.margin;
-  if(rec.memo) cv[CFG.hist.memo] = rec.memo;
-  if(state.userId) cv[CFG.hist.person] = { personsAndTeams: [{ id: Number(state.userId), kind: 'person' }] };
-  var name = (rec.date || todayStr()) + ' ' + rec.itemName + ' ' + rec.type;
-  return gql('mutation($b:ID!, $name:String!, $cv:JSON!){ create_item(board_id:$b, item_name:$name, column_values:$cv){ id } }', { b: state.historyBoardId, name: name, cv: JSON.stringify(cv) })
-    .then(function(d){ return d.create_item.id; });
-}
-function updateItemColumns(itemId, cvObj){
-  return gql('mutation($b:ID!, $i:ID!, $cv:JSON!){ change_multiple_column_values(board_id:$b, item_id:$i, column_values:$cv){ id } }', { b: state.stockBoardId, i: itemId, cv: JSON.stringify(cvObj) });
-}
-
-/* ───────────── 계산 ───────────── */
-function costBasis(it){ return it.baseCost > 0 ? it.baseCost : it.avg; }
-function totalQty(it){ return (it.qty||0) + (it.consign||0); }
-function isLow(it){ return it.minStock > 0 && totalQty(it) <= it.minStock; }
-function itemStockValue(it){ return totalQty(it) * costBasis(it); }
-function totalStockValue(list){ return (list||state.items).reduce(function(s,it){ return s + itemStockValue(it); }, 0); }
+/* ───────────── 계산 (서버 계산값 우선) ───────────── */
+function acctOf(it){ return it.accountingType || '자산'; }
+function costBasis(it){ if(it.costBasis !== undefined && it.costBasis !== null) return Number(it.costBasis)||0; var b=Number(it.baseCost)||0, a=Number(it.avg)||0; return b > 0 ? b : a; }
+function totalQty(it){ if(it.totalQty !== undefined && it.totalQty !== null) return Number(it.totalQty)||0; return (Number(it.qty)||0) + (Number(it.consign)||0); }
+function isLow(it){ return !!it.low; }
+function itemStockValue(it){ return Number(it.value)||0; }
 function findItem(id){ for(var i=0;i<state.items.length;i++) if(String(state.items[i].id) === String(id)) return state.items[i]; return null; }
-
 function round2(n){ return Math.round(n*100)/100; }
 
-function doReceive(it, f){
-  var oldQty = it.qty, oldAvg = it.avg;
-  var newQty = oldQty + f.qty;
-  var newAvg = newQty > 0 ? (oldQty*oldAvg + f.qty*f.price) / newQty : f.price;
-  var cv = {}; cv[CFG.stock.qty] = newQty; cv[CFG.stock.avg] = round2(newAvg);
-  var memoParts = [];
-  if(f.vendor) memoParts.push('거래처: ' + f.vendor);
-  if(f.memo) memoParts.push(f.memo);
-  return updateItemColumns(it.id, cv).then(function(){
-    return createHistory({ date: f.date, type: '입고', itemName: it.name, itemId: it.id, qty: f.qty, snapshot: f.price, memo: memoParts.join(' · ') });
-  });
+function parseUsefulLifeMonths(text){
+  var s = String(text==null?'':text).trim();
+  if(!s) return null;
+  var m = /^(\d+(?:\.\d+)?)\s*년(?:\s*(\d+)\s*개월)?$/.exec(s);
+  if(m) return Math.round(parseFloat(m[1])*12 + (m[2] ? parseInt(m[2],10) : 0));
+  m = /^(\d+)\s*개월$/.exec(s);
+  if(m) return parseInt(m[1],10);
+  m = /^(\d+(?:\.\d+)?)$/.exec(s);
+  if(m) return Math.round(parseFloat(m[1])*12);
+  return null;
 }
-function doOutbound(it, f){
-  var cost = costBasis(it);
-  if(f.type === '위탁'){
-    var cvW = {}; cvW[CFG.stock.qty] = Math.max(0, it.qty - f.qty); cvW[CFG.stock.consign] = it.consign + f.qty;
-    return updateItemColumns(it.id, cvW).then(function(){
-      return createHistory({ date: f.date, type: '위탁', itemName: it.name, itemId: it.id, qty: f.qty, snapshot: cost, memo: f.memo || '' });
-    });
-  }
-  var cv = {}; cv[CFG.stock.qty] = Math.max(0, it.qty - f.qty);
-  return updateItemColumns(it.id, cv).then(function(){
-    var rec = { date: f.date, type: f.type, itemName: it.name, itemId: it.id, qty: f.qty, snapshot: cost, memo: f.memo || '' };
-    if(f.type === '판매'){
-      rec.price = f.price;
-      rec.margin = Math.round((f.price - cost) * f.qty);
-    }
-    return createHistory(rec);
-  });
-}
-function doCount(it, f){
-  var diff = it.qty - f.remaining;
-  var cv = {}; cv[CFG.stock.qty] = f.remaining;
-  return updateItemColumns(it.id, cv).then(function(){
-    if(diff === 0) return null;
-    var memo = f.memo || '';
-    if(diff < 0) memo = (memo ? memo + ' · ' : '') + '실사 증가 조정';
-    return createHistory({ date: f.date || todayStr(), type: '실사', itemName: it.name, itemId: it.id, qty: diff, snapshot: costBasis(it), memo: memo });
-  });
-}
-function doConsignSettle(it, f){
-  var sold = it.consign - f.remaining;
-  if(sold <= 0) return Promise.reject(new ApiError('no_sale', '남은 수량이 위탁 수량보다 많거나 같아 판매 수량이 없어요.'));
-  var cost = costBasis(it);
-  var cv = {}; cv[CFG.stock.consign] = f.remaining;
-  return updateItemColumns(it.id, cv).then(function(){
-    var rec = { date: f.date || todayStr(), type: '판매', itemName: it.name, itemId: it.id, qty: sold, snapshot: cost, memo: (f.memo ? f.memo + ' · ' : '') + '위탁 정산' };
-    if(f.price !== null && f.price !== undefined){ rec.price = f.price; rec.margin = Math.round((f.price - cost) * sold); }
-    return createHistory(rec);
-  });
-}
-function doSaveBaseCost(it, value){
-  var cv = {}; cv[CFG.stock.baseCost] = value;
-  return updateItemColumns(it.id, cv);
-}
-function doAddItem(f){
-  /* 재고 품목 보드에 create_item → 초기 수량 > 0이면 입출고 이력에 입고(초기 등록) 1건 */
-  var cv = {};
-  cv[CFG.stock.type] = { label: f.type };
-  cv[CFG.stock.qty] = f.qty;
-  cv[CFG.stock.consign] = 0;
-  cv[CFG.stock.avg] = f.price;
-  if(f.baseCost > 0) cv[CFG.stock.baseCost] = f.baseCost;
-  cv[CFG.stock.minStock] = f.minStock;
-  cv[CFG.stock.unit] = f.unit;
-  if(f.note) cv[CFG.stock.note] = f.note;
-  cv[CFG.stock.person] = { personsAndTeams: [{ id: DEFAULT_ASSIGNEE.id, kind: 'person' }] };
-  var groupId = CFG.stockGroups[f.type] || CFG.stockGroups['완제품'];
-  return gql('mutation($b:ID!, $g:String!, $name:String!, $cv:JSON!){ create_item(board_id:$b, group_id:$g, item_name:$name, column_values:$cv){ id } }',
-      { b: state.stockBoardId, g: groupId, name: f.name, cv: JSON.stringify(cv) })
-    .then(function(d){
-      var id = d && d.create_item && d.create_item.id;
-      if(!id) throw new ApiError('create_failed', 'monday가 새 품목 ID를 돌려주지 않았어요. 잠시 후 다시 확인해 주세요.');
-      if(!(f.qty > 0)) return { id: id, history: false };
-      var memo = '초기 등록' + (f.note ? ' · ' + f.note : '');
-      return createHistory({ date: todayStr(), type: '입고', itemName: f.name, itemId: id, qty: f.qty, snapshot: f.price, memo: memo })
-        .then(function(){ return { id: id, history: true }; })
-        .catch(function(err){
-          throw new ApiError('partial', '품목은 추가됐지만 초기 입고 이력을 남기지 못했어요. (' + ((err && err.message) || '오류') + ')');
-        });
-    });
+function suggestedAccum(cost, acqDate, life, asOf){
+  cost = Number(cost)||0; var total = parseUsefulLifeMonths(life);
+  if(!(cost > 0) || !total || !/^\d{4}-\d{2}-\d{2}$/.test(String(acqDate||''))) return null;
+  var ref = asOf || state.today || todayStr();
+  if(ref < acqDate) return 0;
+  var a = acqDate.split('-'), r = ref.split('-');
+  var elapsed = (Number(r[0])-Number(a[0]))*12 + (Number(r[1])-Number(a[1]));
+  if(Number(r[2]) < Number(a[2])) elapsed -= 1;
+  if(elapsed < 0) elapsed = 0;
+  if(elapsed > total) elapsed = total;
+  return Math.round(cost * elapsed / total);
 }
 
+/* 월말 정산 4숫자 — SPEC §3.5 공식 (기간은 거래일자 K열 = date 기준) */
 function computeMonthly(){
   var start = state.period.start, end = state.period.end;
-  var rows = state.history.filter(function(h){ return !h.date || (h.date >= start && h.date <= end); });
+  var rows = state.logs.filter(function(l){ return l.date && l.date >= start && l.date <= end; });
   var purchase = 0, cogs = 0, loss = 0, sales = 0;
-  rows.forEach(function(h){
-    var unit = h.snapshot || 0; var q = h.qty || 0;
-    if(h.type === '입고') purchase += q * unit;
-    else if(h.type === '판매'){ cogs += q * unit; if(h.price !== null) sales += q * h.price; }
-    else if(h.type === '파손' || h.type === '실사'){ if(q > 0) loss += q * unit; }
+  rows.forEach(function(l){
+    var delta = Number(l.delta)||0, dCons = Number(l.deltaConsign)||0;
+    var totalDelta = delta + dCons;
+    var unit = Number(l.snapshot)||0;
+    if(l.kind === 'IN'){ purchase += delta * unit; }
+    else if(l.kind === 'CREATE' && delta > 0){ purchase += delta * unit; }
+    if(l.kind === 'OUT' && l.detailType === '판매'){
+      var q = -totalDelta;
+      cogs += q * unit;
+      if(l.price !== null && l.price !== undefined) sales += q * Number(l.price);
+    }
+    if(l.kind === 'OUT' && l.detailType === '파손' && totalDelta < 0){ loss += -totalDelta * unit; }
+    if(l.kind === 'ADJUST' && l.detailType === '실사' && totalDelta < 0){ loss += -totalDelta * unit; }
   });
-  return { purchase: purchase, cogs: cogs, loss: loss, ending: totalStockValue(), sales: sales, rows: rows };
+  return { purchase: purchase, cogs: cogs, loss: loss, ending: state.summary.inventoryValue, sales: sales, rows: rows };
 }
 
 function buildCsv(rows){
   var head = ['날짜','유형','품목명','품목 ID','수량','매입단가 스냅샷','판매가','마진','거래처·메모','담당자'];
   function q(v){ var s = (v===null||v===undefined) ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }
-  var sorted = rows.slice().sort(function(a,b){ return String(a.date||'').localeCompare(String(b.date||'')); });
+  var sorted = rows.slice().sort(function(a,b){
+    var c = String(a.date||'').localeCompare(String(b.date||'')); if(c !== 0) return c;
+    return String(a.id||'').localeCompare(String(b.id||''));
+  });
   var lines = [head.join(',')];
-  sorted.forEach(function(h){
-    lines.push([h.date, h.type, h.itemName, h.itemId, h.qty===null?'':h.qty, h.snapshot===null?'':h.snapshot, h.price===null?'':h.price, h.margin===null?'':h.margin, h.memo||'', h.person||''].map(q).join(','));
+  sorted.forEach(function(l){
+    var totalDelta = (Number(l.delta)||0) + (Number(l.deltaConsign)||0);
+    lines.push([l.date, l.detailType, l.itemName, l.itemId, totalDelta,
+      (l.snapshot===null||l.snapshot===undefined)?'':l.snapshot,
+      (l.price===null||l.price===undefined)?'':l.price,
+      (l.margin===null||l.margin===undefined)?'':l.margin,
+      l.memo||'', l.actorName||''].map(q).join(','));
   });
   return '\uFEFF' + lines.join('\r\n') + '\r\n';
 }
@@ -541,18 +492,14 @@ function fourNumbersTsv(m){
   return ['매입액\t' + Math.round(m.purchase), '매출원가\t' + Math.round(m.cogs), '기말재고\t' + Math.round(m.ending), '로스\t' + Math.round(m.loss)].join('\n');
 }
 
-/* ───────────── 렌더: 토큰 없음(게이트) ───────────── */
-function gateHtml(){
+/* ───────────── 렌더: 접근 권한 없음 ───────────── */
+function blockedHtml(){
   return '<div class="gate"><a class="back gate-back" href="https://work.haebollag.com">‹ 업무 포털</a><div class="gate-card">' +
-    '<div class="gate-badge">📦</div>' +
+    '<div class="gate-badge">🔒</div>' +
     '<h1>해볼락 재고</h1>' +
-    '<h2>API 토큰을 입력하세요</h2>' +
-    '<a class="btn primary block" href="' + CFG.tokenUrl + '" target="_blank" rel="noopener">토큰 발급 페이지 바로 열기 ↗</a>' +
-    '<p class="hint">링크에서 <b>보기 → 복사</b>한 토큰을 아래에 붙여넣고 <b>저장하고 연결</b>을 누르면 끝. 3초면 돼요.</p>' +
-    '<form class="gate-form" id="gateForm">' +
-      '<input id="gateToken" type="password" autocomplete="off" spellcheck="false" placeholder="monday API 토큰 붙여넣기" aria-label="API 토큰">' +
-      '<button class="btn primary" type="submit">저장하고 연결</button>' +
-    '</form>' +
+    '<h2>접근 권한이 없어요</h2>' +
+    '<p class="hint center">' + esc(state.blocked && state.blocked.message || '') + '</p>' +
+    '<p class="hint">해볼락 재고는 승인된 팀원만 쓸 수 있어요. 다른 Google 계정으로 로그인하려면 Cloudflare Access 에서 로그아웃한 뒤 다시 로그인해 주세요.</p>' +
   '</div></div>';
 }
 
@@ -572,51 +519,84 @@ function tabbarHtml(){
     return '<button type="button" class="' + (state.view===t[0]?'on':'') + '" data-act="switchView" data-view="' + t[0] + '"><span class="i">' + t[1] + '</span>' + t[2] + '</button>';
   }).join('') + '</nav>';
 }
+function acctChipCount(label){
+  var s = state.summary;
+  if(label === '전체') return s.activeCount;
+  if(label === '자산') return s.assetCount;
+  if(label === '비회계') return s.nonAccountingCount;
+  if(label === '유형자산') return s.fixedAssetCount;
+  return 0;
+}
 function homeHtml(){
+  var s = state.summary;
   var items = state.items;
-  var list = items.filter(function(it){ return it.type === state.typeTab; });
-  var total = totalStockValue(items);
-  var shortCount = items.filter(isLow).length;
-  var cntDone = items.filter(function(it){ return it.type === '완제품'; }).length;
-  var cntRaw = items.filter(function(it){ return it.type !== '완제품'; }).length;
-  var lowDone = items.filter(function(it){ return it.type === '완제품' && isLow(it); }).length;
-  var lowRaw = items.filter(function(it){ return it.type !== '완제품' && isLow(it); }).length;
+  var list = state.acctFilter === '전체' ? items : items.filter(function(it){ return acctOf(it) === state.acctFilter; });
+  var lowF = list.filter(isLow).length;
   var h = '';
-  h += '<section class="hero"><div class="hero-l">총 재고금액 · 사무실 + 위탁</div>' +
-       '<div class="hero-val">' + fmtWon(total) + '</div>' +
-       '<div class="hero-sub">품목 ' + items.length + '종 · ' + (shortCount ? '부족 ' + shortCount + '종 확인 필요' : '부족 품목 없음') + '</div></section>';
+  h += '<section class="hero"><div class="hero-l">재고자산 · 사무실 + 위탁 (회계구분 자산)</div>' +
+       '<div class="hero-val" id="heroInventory">' + fmtWon(s.inventoryValue) + '</div>' +
+       '<div class="hero-sub">품목 ' + s.activeCount + '종 · ' + (s.lowCount ? '부족 ' + s.lowCount + '종 확인 필요' : '부족 품목 없음') + '</div>' +
+       '<div class="hero-fa"><span>유형자산 장부가액</span><b id="heroFixedBook">' + fmtWon(s.fixedAssetBookValue) + '</b></div></section>';
   h += '<div class="addrow"><button type="button" class="add-item-btn" data-act="openAddItem">+ 품목 추가</button></div>';
-  h += '<div class="seg" role="tablist">' +
-    '<button type="button" role="tab" aria-selected="' + (state.typeTab==='완제품') + '" class="seg-btn ' + (state.typeTab==='완제품'?'on':'') + '" data-act="switchType" data-type="완제품">완제품 <span class="cnt">' + cntDone + '</span>' + (lowDone ? '<span class="lowdot">부족 ' + lowDone + '</span>' : '') + '</button>' +
-    '<button type="button" role="tab" aria-selected="' + (state.typeTab!=='완제품') + '" class="seg-btn ' + (state.typeTab!=='완제품'?'on':'') + '" data-act="switchType" data-type="원자재">원자재 <span class="cnt">' + cntRaw + '</span>' + (lowRaw ? '<span class="lowdot">부족 ' + lowRaw + '</span>' : '') + '</button>' +
-  '</div>';
-  if(!list.length){ h += '<div class="empty">이 구분의 품목이 아직 없어요.</div>'; return h; }
+  h += '<div class="acct-chips" role="tablist" aria-label="회계구분 필터">' + ACCT_FILTERS.map(function(f){
+    var on = (state.acctFilter === f);
+    var cnt = acctChipCount(f);
+    return '<button type="button" role="tab" aria-selected="' + (on?'true':'false') + '" class="chip' + (on?' on':'') + '" data-act="switchAcct" data-acct="' + f + '">' + f + ' <span class="cnt">' + cnt + '</span>' + (on && lowF ? '<span class="lowdot">부족 ' + lowF + '</span>' : '') + '</button>';
+  }).join('') + '</div>';
+
+  if(!s.activeCount && !items.length){
+    h += '<div class="empty" id="emptyAll"><b>아직 등록된 품목이 없어요</b><br>‘+ 품목 추가’로 첫 품목을 등록하면 여기에 나타나요.' +
+         '<div><button type="button" class="add-item-btn" data-act="openAddItem">+ 첫 품목 등록하기</button></div></div>';
+    return h;
+  }
+  if(!list.length){
+    h += '<div class="empty" id="emptyFilter">‘' + esc(state.acctFilter) + '’ 회계구분의 품목이 없어요.</div>';
+    return h;
+  }
   h += '<div class="cards">' + list.map(itemCardHtml).join('') + '</div>';
   return h;
 }
 function itemCardHtml(it){
+  var t = acctOf(it);
   var low = isLow(it);
-  var basis = costBasis(it);
-  var val = itemStockValue(it);
   var basisNote = it.baseCost > 0 ? '기준원가 ' + fmtWon(it.baseCost) + ' 적용' : '평균단가 기준';
-  return '<article class="card item' + (low ? ' is-low' : '') + '" data-item="' + esc(it.id) + '">' +
-    '<div class="card-head"><h3>' + esc(it.name) + '</h3>' + (low ? '<span class="badge badge-low">부족 · 기준 ' + fmt(it.minStock) + '</span>' : '') + '</div>' +
-    '<div class="qtyrow">' +
+  var h = '<article class="card item" data-item="' + esc(it.id) + '" data-acct="' + esc(t) + '">';
+  h += '<div class="card-head"><h3>' + esc(it.name) + '</h3>' + (low ? '<span class="badge badge-low">부족 · 기준 ' + fmt(it.minStock) + '</span>' : '') +
+       (it.fullyDepreciated ? '<span class="badge badge-low">상각완료</span>' : '') + '</div>';
+  h += '<div class="catline"><span class="cat-tag">' + esc(it.category) + '</span>' +
+       (t !== '자산' ? '<span class="acct-tag acct-' + esc(t) + '">' + esc(t) + '</span>' : '') +
+       (it.location ? '<span class="loc">📍 ' + esc(it.location) + '</span>' : '') + '</div>';
+  h += '<div class="qtyrow">' +
       '<div><span class="ql">사무실</span><b>' + fmt(it.qty) + '</b></div>' +
       '<div><span class="ql">위탁</span><b>' + fmt(it.consign) + '</b></div>' +
       '<div><span class="ql">총</span><b>' + fmt(totalQty(it)) + ' <small>' + esc(it.unit) + '</small></b></div>' +
-    '</div>' +
-    '<div class="meta">평균 매입단가 <b>' + fmtWon(it.avg) + '</b> · 재고금액 <b>' + fmtWon(val) + '</b><br>' + esc(basisNote) + (it.note ? ' · ' + esc(it.note) : '') + '</div>' +
-    '<div class="act-row">' +
+    '</div>';
+  if(t === '유형자산'){
+    var sug = (it.suggestedAccumDepr === null || it.suggestedAccumDepr === undefined) ? null : Number(it.suggestedAccumDepr);
+    h += '<div class="assetbox">' +
+      '취득일 <b>' + esc(it.acquiredDate || '—') + '</b> · 내용연수 <b>' + esc(it.usefulLife || '—') + '</b><br>' +
+      '취득가액 <b>' + fmtWon(it.acquisitionCost) + '</b> − 감가상각누계액 <b>' + fmtWon(it.accumDepr) + '</b><br>' +
+      '<span class="big">장부가액 <b>' + fmtWon(it.bookValue) + '</b></span>' +
+      (sug !== null ? '<br>정액법 참고값 ' + fmtWon(sug) + ' (저장 안 됨)' : '') +
+      (it.note ? '<br>' + esc(it.note) : '') + '</div>';
+  } else if(t === '비회계'){
+    h += '<div class="meta">재고금액 <b>' + fmtWon(0) + '</b> (비회계 · 집계 제외) · 수량만 추적<br>' +
+      '평균 매입단가 <b>' + fmtWon(it.avg) + '</b>' + (it.note ? ' · ' + esc(it.note) : '') + '</div>';
+  } else {
+    h += '<div class="meta">평균 매입단가 <b>' + fmtWon(it.avg) + '</b> · 재고금액 <b>' + fmtWon(itemStockValue(it)) + '</b><br>' +
+      esc(basisNote) + (it.note ? ' · ' + esc(it.note) : '') + '</div>';
+  }
+  h += '<div class="act-row">' +
       '<button type="button" class="pill primary" data-act="openReceive" data-id="' + esc(it.id) + '">입고</button>' +
       '<button type="button" class="pill" data-act="openOut" data-id="' + esc(it.id) + '">출고</button>' +
       '<button type="button" class="pill" data-act="openCount" data-id="' + esc(it.id) + '">실사</button>' +
-      '<button type="button" class="pill ghost" data-act="openCost" data-id="' + esc(it.id) + '">원가</button>' +
-    '</div>' +
-  '</article>';
+      '<button type="button" class="pill ghost" data-act="openEdit" data-id="' + esc(it.id) + '">수정</button>' +
+    '</div>';
+  h += '</article>';
+  return h;
 }
 function consignHtml(){
-  var list = state.items.filter(function(it){ return it.consign > 0; });
+  var list = state.items.filter(function(it){ return Number(it.consign) > 0; });
   var h = '<h2 class="sec-title">위탁 정산</h2><p class="sub-hint">매장에 남은 수량만 입력하면 <b>판매 수량 = 위탁 수량 − 남은 수량</b>이 자동 계산돼 판매 이력이 생겨요. 남은 수량은 위탁 중으로 유지됩니다.</p>';
   if(!list.length){ h += '<div class="empty">지금 위탁 중인 품목이 없어요.<br>홈에서 <b>출고 → 위탁</b>으로 먼저 넘겨 주세요.</div>'; return h; }
   h += '<div class="cards">' + list.map(function(it){
@@ -627,25 +607,36 @@ function consignHtml(){
   return h;
 }
 function historyHtml(){
-  var rows = state.history.slice().sort(function(a,b){ return String(b.date||'').localeCompare(String(a.date||'')) || String(b.id).localeCompare(String(a.id)); });
-  if(state.histFilter !== '전체') rows = rows.filter(function(r){ return r.type === state.histFilter; });
+  var rows = state.logs.slice().sort(function(a,b){
+    var c = String(b.date||'').localeCompare(String(a.date||'')); if(c !== 0) return c;
+    return String(b.id||'').localeCompare(String(a.id||''));
+  });
+  if(state.histFilter !== '전체') rows = rows.filter(function(r){ return r.detailType === state.histFilter; });
   var h = '<h2 class="sec-title">입출고 이력</h2>' +
     '<div class="filter-row"><select id="histFilter" aria-label="유형 필터"><option' + (state.histFilter==='전체'?' selected':'') + '>전체</option>' + HIST_TYPES.map(function(t){ return '<option' + (state.histFilter===t?' selected':'') + '>' + t + '</option>'; }).join('') + '</select></div>';
-  if(!rows.length){ h += '<div class="empty">아직 기록된 이력이 없어요.</div>'; return h; }
-  h += '<div class="hlist">' + rows.slice(0, 200).map(function(r){
-    var qtySign = (r.type === '입고') ? '+' + fmt(r.qty) : (r.type === '실사' ? (r.qty > 0 ? '−' + fmt(r.qty) : '+' + fmt(-r.qty)) : '−' + fmt(r.qty));
+  if(!rows.length){ h += '<div class="empty">' + (state.histFilter === '전체' ? '아직 기록된 이력이 없어요.' : '‘' + esc(state.histFilter) + '’ 유형의 이력이 없어요.') + '</div>'; return h; }
+  h += '<div class="hlist">' + rows.slice(0, state.histLimit).map(function(r){
+    var delta = Number(r.delta)||0, dc = Number(r.deltaConsign)||0;
+    var qtxt;
+    if(delta !== 0 && dc !== 0) qtxt = signed(delta) + '<small>위탁 ' + signed(dc) + '</small>';
+    else if(delta !== 0) qtxt = signed(delta);
+    else if(dc !== 0) qtxt = '<small>위탁</small> ' + signed(dc);
+    else qtxt = '—';
     var parts = [];
-    if(r.snapshot !== null) parts.push('단가 ' + fmtWon(r.snapshot));
-    if(r.price !== null) parts.push('판매가 ' + fmtWon(r.price));
-    if(r.margin !== null) parts.push('마진 ' + fmtWon(r.margin));
+    if(r.snapshot !== null && r.snapshot !== undefined) parts.push('단가 ' + fmtWon(r.snapshot));
+    if(r.price !== null && r.price !== undefined) parts.push('판매가 ' + fmtWon(r.price));
+    if(r.margin !== null && r.margin !== undefined) parts.push('마진 ' + fmtWon(r.margin));
     if(r.memo) parts.push(r.memo);
-    return '<div class="hrow"><div class="hrow-top"><span class="hdate">' + esc(mmdd(r.date)) + '</span><span class="tbadge t-' + esc(r.type) + '">' + esc(r.type) + '</span><span class="hname">' + esc(r.itemName || r.name) + '</span><span class="hqty">' + qtySign + '</span></div>' +
+    if(r.actorName) parts.push(r.actorName);
+    return '<div class="hrow"><div class="hrow-top"><span class="hdate">' + esc(mmdd(r.date)) + '</span><span class="tbadge t-' + esc(r.detailType) + '">' + esc(r.detailType || '기타') + '</span><span class="hname">' + esc(r.itemName || '') + '</span><span class="hqty">' + qtxt + '</span></div>' +
       (parts.length ? '<div class="hmeta">' + esc(parts.join(' · ')) + '</div>' : '') + '</div>';
   }).join('') + '</div>';
+  if(rows.length > state.histLimit){ h += '<div class="mrow" style="margin-top:10px"><button type="button" class="btn block" data-act="moreHistory">더 보기 (' + rows.length + '건 중 ' + state.histLimit + '건 표시)</button></div>'; }
   return h;
 }
 function monthlyHtml(){
   var m = computeMonthly();
+  var s = state.summary;
   var h = '<h2 class="sec-title">월말 정산</h2>' +
     '<div class="period">' +
       '<label>시작<input id="periodStart" type="date" value="' + esc(state.period.start) + '"></label>' +
@@ -661,16 +652,16 @@ function monthlyHtml(){
       '<button type="button" class="btn primary block" data-act="copy4">엑셀용 4숫자 복사</button>' +
       '<button type="button" class="btn block" data-act="downloadCsv">전체 CSV 다운로드</button>' +
     '</div>' +
-    '<p class="defs">매입액 = 입고 수량 × 매입단가<br>매출원가 = 판매 수량 × 매입단가 스냅샷 (위탁 정산 판매 포함)<br>로스 = 파손·실사 수량 × 매입단가 스냅샷<br>기말재고 = 지금 재고(사무실 + 위탁) × 기준원가(없으면 평균 매입단가)<br>기간 내 이력 ' + m.rows.length + '건 · 매출 ' + fmtWon(m.sales) + '</p>';
+    '<p class="defs">매입액 = 입고 수량 × 매입단가 (+ 초기 등록)<br>매출원가 = 판매 수량 × 매입단가 스냅샷 (위탁 정산 판매 포함)<br>로스 = 파손·실사 감소 수량 × 매입단가 스냅샷<br>기말재고 = 지금 재고(사무실 + 위탁) × 기준원가(없으면 평균 매입단가) — 회계구분 자산만<br>' +
+    '유형자산 장부가액(참고) = ' + fmtWon(s.fixedAssetBookValue) + ' (취득가액 ' + fmtWon(s.fixedAssetCost) + ' − 감가상각누계액 ' + fmtWon(s.fixedAssetAccumDepr) + ' · ' + s.fixedAssetCount + '종)<br>' +
+    '기간 내 이력 ' + m.rows.length + '건 · 매출 ' + fmtWon(m.sales) + '</p>';
   return h;
 }
 function mainHtml(){
   if(state.loadError){
-    return '<div class="errbox"><span>⚠ ' + esc(state.loadError) + '</span><button type="button" class="btn" data-act="reload">다시 시도</button></div>' + homeBlock();
+    return '<div class="errbox" id="loadError"><span>⚠ ' + esc(state.loadError) + '</span><button type="button" class="btn" data-act="reload">다시 시도</button></div>' + (state.loaded ? homeBlock() : '');
   }
-  if(!state.loaded && state.loading){
-    return '<div class="empty">불러오는 중…</div>';
-  }
+  if(!state.loaded) return '<div class="empty">불러오는 중…</div>';
   return homeBlock();
   function homeBlock(){
     var v = state.view;
@@ -682,21 +673,10 @@ function mainHtml(){
 }
 function render(){
   var app = document.getElementById('app');
-  if(!state.token){ app.innerHTML = gateHtml(); bindGate(); return; }
+  if(state.blocked){ app.innerHTML = blockedHtml(); return; }
   app.innerHTML = headerHtml() + '<main class="main' + (state.loading ? ' loading' : '') + '">' + mainHtml() + '</main>' + tabbarHtml();
-  var fs = document.getElementById('histFilter'); if(fs) fs.addEventListener('change', function(){ state.histFilter = fs.value; render(); });
+  var fs = document.getElementById('histFilter'); if(fs) fs.addEventListener('change', function(){ state.histFilter = fs.value; state.histLimit = 200; render(); });
   ['periodStart','periodEnd'].forEach(function(id){ var el = document.getElementById(id); if(el) el.addEventListener('change', function(){ if(id==='periodStart') state.period.start = el.value || state.period.start; else state.period.end = el.value || state.period.end; render(); }); });
-}
-function bindGate(){
-  var f = document.getElementById('gateForm');
-  if(!f) return;
-  f.addEventListener('submit', function(e){
-    e.preventDefault();
-    var inp = document.getElementById('gateToken');
-    var t = (inp.value || '').trim();
-    if(!t){ inp.focus(); toast('토큰을 붙여넣어 주세요'); return; }
-    state.token = t; savePrefs(); loadAll();
-  });
 }
 
 /* ───────────── 시트(바텀시트) ───────────── */
@@ -711,6 +691,7 @@ function closeSheet(){
 }
 function readNum(id){ var el = document.getElementById(id); if(!el) return 0; return num(el.value); }
 function readVal(id){ var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
+function readRaw(id){ var el = document.getElementById(id); return el ? String(el.value == null ? '' : el.value) : ''; }
 function sheetHead(title){
   return '<div class="sheet-head"><h3>' + esc(title) + '</h3><button type="button" class="icon-btn" data-act="closeSheet" aria-label="닫기">✕</button></div>';
 }
@@ -723,7 +704,7 @@ function openReceive(id){
     '<label class="field"><span>수량 *</span><input id="fQty" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>' +
     '<label class="field"><span>매입 단가 (원, 1개당) *</span><input id="fPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>' +
     '<label class="field"><span>거래처</span><input id="fVendor" type="text" placeholder="예: 호성동 로컬푸드 · 온라인 주문"></label>' +
-    '<label class="field"><span>날짜</span><input id="fDate" type="date" value="' + todayStr() + '"></label>' +
+    '<label class="field"><span>날짜</span><input id="fDate" type="date" value="' + esc(state.today || todayStr()) + '" max="' + esc(state.today || todayStr()) + '"></label>' +
     '<div class="preview" id="prev">수량과 매입 단가를 입력하면 입고 후 평균 매입단가를 미리 보여드려요.</div>' +
     '<button type="button" class="btn primary block" data-act="submitReceive" data-id="' + esc(it.id) + '">입고 기록</button>'
   );
@@ -741,13 +722,14 @@ function updateOutPreview(it){
   var q = readNum('fQty'); var t = currentOut.type;
   if(!(q > 0)){ prev.textContent = '수량을 입력하면 출고 후 수량을 미리 보여드려요.'; return; }
   var cost = costBasis(it);
+  if(q > it.qty){ prev.innerHTML = '<b style="color:var(--bad)">사무실 수량(' + fmt(it.qty) + esc(it.unit) + ')보다 많이 출고할 수 없어요.</b>'; return; }
   if(t === '판매'){
     var p = readNum('fPrice');
-    prev.innerHTML = '판매 후 사무실 <b>' + fmt(Math.max(0, it.qty - q)) + esc(it.unit) + '</b> · 단가 스냅샷 <b>' + fmtWon(cost) + '</b> · 마진 <b>' + fmtWon((p - cost) * q) + '</b>';
+    prev.innerHTML = '판매 후 사무실 <b>' + fmt(it.qty - q) + esc(it.unit) + '</b> · 단가 스냅샷 <b>' + fmtWon(cost) + '</b> · 마진 <b>' + fmtWon((p - cost) * q) + '</b>';
   } else if(t === '위탁'){
-    prev.innerHTML = '사무실 <b>' + fmt(Math.max(0, it.qty - q)) + '</b> · 위탁 <b>' + fmt(it.consign + q) + '</b> · 총 재고 <b>' + fmt(totalQty(it)) + esc(it.unit) + '</b> 유지 (위탁 정산에서 판매로 바뀜)';
+    prev.innerHTML = '사무실 <b>' + fmt(it.qty - q) + '</b> · 위탁 <b>' + fmt(it.consign + q) + '</b> · 총 재고 <b>' + fmt(totalQty(it)) + esc(it.unit) + '</b> 유지 (위탁 정산에서 판매로 바뀜)';
   } else {
-    prev.innerHTML = esc(t) + ' 처리 후 사무실 <b>' + fmt(Math.max(0, it.qty - q)) + esc(it.unit) + '</b> · 재고금액 <b>' + fmtWon(Math.max(0, it.qty - q) * cost) + '</b>';
+    prev.innerHTML = esc(t) + ' 처리 후 사무실 <b>' + fmt(it.qty - q) + esc(it.unit) + '</b> · 재고금액 <b>' + fmtWon((it.qty - q) * cost) + '</b>';
   }
 }
 function openOut(id){
@@ -762,7 +744,7 @@ function openOut(id){
     '<label class="field"><span>수량 *</span><input id="fQty" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>' +
     '<label class="field" id="priceField"><span>판매가 (원, 1개당)</span><input id="fPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>' +
     '<label class="field"><span>메모 (선택)</span><input id="fMemo" type="text" placeholder="예: 수업 판매 · 김○○ 선물"></label>' +
-    '<label class="field"><span>날짜</span><input id="fDate" type="date" value="' + todayStr() + '"></label>' +
+    '<label class="field"><span>날짜</span><input id="fDate" type="date" value="' + esc(state.today || todayStr()) + '" max="' + esc(state.today || todayStr()) + '"></label>' +
     '<div class="preview" id="prev">수량을 입력하면 출고 후 수량을 미리 보여드려요.</div>' +
     '<button type="button" class="btn primary block" data-act="submitOut" data-id="' + esc(it.id) + '">출고 기록</button>'
   );
@@ -773,10 +755,10 @@ function openCount(id){
   currentCount.id = String(it.id);
   openSheet(
     sheetHead('실사 · 남은 수량') +
-    '<p class="sheet-item">' + esc(it.name) + '<small>사무실 ' + fmt(it.qty) + esc(it.unit) + ' · ' + (it.type === '원자재' ? '원자재(롤/팩)' : '완제품') + '</small></p>' +
+    '<p class="sheet-item">' + esc(it.name) + '<small>사무실 ' + fmt(it.qty) + esc(it.unit) + ' · ' + esc(it.category) + '</small></p>' +
     '<label class="field"><span>남은 수량 (직접 센 수량)</span><input id="fRemain" type="number" inputmode="decimal" min="0" step="any" placeholder="' + fmt(it.qty) + '"></label>' +
     '<div class="chips">' +
-      (it.type === '원자재' ? '<button type="button" class="chip" data-act="chipNewRoll">새 롤 개봉 (−1)</button>' : '') +
+      (it.category === '원자재' ? '<button type="button" class="chip" data-act="chipNewRoll">새 롤 개봉 (−1)</button>' : '') +
       '<button type="button" class="chip" data-act="chipMemo" data-text="테스트·실패 인쇄">테스트·실패 인쇄</button>' +
     '</div>' +
     '<label class="field"><span>메모 (선택)</span><input id="fMemo" type="text" placeholder="예: 테스트·실패 인쇄"></label>' +
@@ -788,76 +770,150 @@ function openCount(id){
 function updateCountPreview(it){
   var prev = document.getElementById('prev'); if(!prev) return;
   var el = document.getElementById('fRemain'); if(!el || el.value === ''){ prev.innerHTML = '남은 수량을 입력하면 차이만큼 <b>실사</b> 이력이 자동으로 쌓여요.'; return; }
-  var r = num(el.value); var diff = it.qty - r;
+  var r = num(el.value); var diff = r - it.qty;
   if(diff === 0){ prev.innerHTML = '차이 없음 — 수량이 그대로예요.'; return; }
-  if(diff > 0) prev.innerHTML = '차이 <b>−' + fmt(diff) + esc(it.unit) + '</b> → 실사 로스로 기록 · ' + fmtWon(diff * costBasis(it));
-  else prev.innerHTML = '차이 <b>+' + fmt(-diff) + esc(it.unit) + '</b> → 실사 증가 조정으로 기록';
+  if(diff < 0) prev.innerHTML = '차이 <b>−' + fmt(-diff) + esc(it.unit) + '</b> → 실사 로스로 기록 · ' + fmtWon(-diff * costBasis(it));
+  else prev.innerHTML = '차이 <b>+' + fmt(diff) + esc(it.unit) + '</b> → 실사 증가 조정으로 기록';
 }
-function openCost(id){
-  var it = findItem(id); if(!it) return;
-  openSheet(
-    sheetHead('기준 원가') +
-    '<p class="sheet-item">' + esc(it.name) + '<small>평균 매입단가 ' + fmtWon(it.avg) + ' · 지금 기준원가 ' + (it.baseCost > 0 ? fmtWon(it.baseCost) : '미설정(평균단가 사용)') + '</small></p>' +
-    '<label class="field"><span>기준 원가 (원, 1개당) — 0이면 평균 매입단가 사용</span><input id="fCost" type="number" inputmode="decimal" min="0" step="any" value="' + (it.baseCost > 0 ? it.baseCost : '') + '" placeholder="0"></label>' +
-    '<p class="sheet-note">3D 프린팅처럼 직접 뽑는 제품은 실제 원가를 여기에 넣어 두면 판매 마진·재고금액 계산에 이 값이 쓰여요.</p>' +
-    '<div style="height:12px"></div>' +
-    '<button type="button" class="btn primary block" data-act="submitCost" data-id="' + esc(it.id) + '">기준 원가 저장</button>'
-  );
+
+/* ── 유형자산 감가상각 입력칸 (품목 추가·수정 공용, prefix = add | edit) ── */
+function assetFieldsHtml(p){
+  return '<div class="sheet-sec" style="margin-top:8px;padding-top:12px"><h4>유형자산 감가상각 (수기 입력)</h4>' +
+    '<div class="row2">' +
+      '<label class="field"><span>취득일</span><input id="' + p + 'AcqDate" type="date" max="' + esc(state.today || todayStr()) + '"></label>' +
+      '<label class="field"><span>내용연수 (예: 5년 · 60개월)</span><input id="' + p + 'Life" type="text" inputmode="text" placeholder="예: 5년"></label>' +
+    '</div>' +
+    '<div class="row2">' +
+      '<label class="field"><span>취득가액 (원)</span><input id="' + p + 'AcqCost" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>' +
+      '<label class="field"><span>감가상각누계액 (원)</span><input id="' + p + 'Accum" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>' +
+    '</div>' +
+    '<div class="preview" id="' + p + 'AssetPrev">장부가액 = 취득가액 − 감가상각누계액 (0 아래로 내려가지 않아요)</div>' +
+  '</div>';
 }
-function addTypeChipsHtml(){
-  return ['완제품','원자재'].map(function(t){
-    var on = (t === currentAdd.type);
-    return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-act="pickAddType" data-type="' + t + '" aria-pressed="' + on + '">' + t + '</button>';
+function updateAssetPreview(p){
+  var el = document.getElementById(p + 'AssetPrev'); if(!el) return;
+  var cost = readNum(p + 'AcqCost'), accum = readNum(p + 'Accum');
+  var bv = Math.max(0, cost - accum);
+  var acq = readVal(p + 'AcqDate'), life = readVal(p + 'Life');
+  var sug = suggestedAccum(cost, acq, life, state.today);
+  var s = '장부가액 <b>' + fmtWon(bv) + '</b> = 취득가액 ' + fmtWon(cost) + ' − 감가상각누계액 ' + fmtWon(accum);
+  if(sug !== null) s += '<br>정액법 참고값 <b>' + fmtWon(sug) + '</b> (저장 안 됨 · 현재 감가상각누계액을 직접 입력하세요)';
+  if(accum > cost) s += '<br><span style="color:var(--warn)">감가상각누계액이 취득가액보다 커서 장부가액은 0원으로 계산돼요.</span>';
+  el.innerHTML = s;
+}
+function bindAssetInputs(p){
+  ['AcqDate','Life','AcqCost','Accum'].forEach(function(k){ var el = document.getElementById(p + k); if(el) el.addEventListener('input', function(){ updateAssetPreview(p); }); });
+  updateAssetPreview(p);
+}
+
+/* ── 품목 수정 시트 ── */
+function catChipsHtml(act, cur){
+  return state.settings.categories.map(function(c){
+    var on = (c === cur);
+    return '<button type="button" class="chip' + (on?' on':'') + '" data-act="' + act + '" data-cat="' + esc(c) + '" aria-pressed="' + on + '">' + esc(c) + '</button>';
   }).join('');
 }
+function acctChipsHtml(act, cur){
+  var types = state.settings.accountingTypes.length ? state.settings.accountingTypes : DEFAULT_SETTINGS.accountingTypes;
+  return types.map(function(t){
+    var on = (t === cur);
+    return '<button type="button" class="chip' + (on?' on':'') + '" data-act="' + act + '" data-acct="' + esc(t) + '" aria-pressed="' + on + '">' + esc(t) + '</button>';
+  }).join('');
+}
+function openEdit(id){
+  var it = findItem(id); if(!it) return;
+  currentEdit.id = String(it.id); currentEdit.category = it.category; currentEdit.acct = acctOf(it);
+  var assetDisplay = currentEdit.acct === '유형자산' ? '' : 'display:none';
+  openSheet(
+    sheetHead('품목 수정') +
+    '<p class="sheet-item">' + esc(it.name) + '<small>' + esc(it.id) + ' · 사무실 ' + fmt(it.qty) + esc(it.unit) + ' · 위탁 ' + fmt(it.consign) + esc(it.unit) + '</small></p>' +
+    '<label class="field"><span>품목명 *</span><input id="eName" type="text" autocomplete="off" value="' + esc(it.name) + '"></label>' +
+    '<div class="field"><span>회계구분</span><div class="chips" style="margin-top:0" role="radiogroup" aria-label="회계구분">' + acctChipsHtml('pickEditAcct', currentEdit.acct) + '</div></div>' +
+    '<div class="field"><span>카테고리</span><div class="chips" style="margin-top:0" role="radiogroup" aria-label="카테고리">' + catChipsHtml('pickEditCat', currentEdit.category) + '</div></div>' +
+    '<div class="row2">' +
+      '<label class="field"><span>단위</span><input id="eUnit" type="text" autocomplete="off" value="' + esc(it.unit) + '"></label>' +
+      '<label class="field"><span>부족 기준(적정재고)</span><input id="eMin" type="number" inputmode="decimal" min="0" step="any" value="' + esc(it.minStock) + '"></label>' +
+    '</div>' +
+    '<div class="row2">' +
+      '<label class="field"><span>기준 원가 (원) — 0이면 평균단가</span><input id="eBase" type="number" inputmode="decimal" min="0" step="any" value="' + (it.baseCost > 0 ? esc(it.baseCost) : '') + '" placeholder="0"></label>' +
+      '<label class="field"><span>보관위치</span><input id="eLoc" type="text" placeholder="예: 사무국 2층 A선반" value="' + esc(it.location || '') + '"></label>' +
+    '</div>' +
+    '<label class="field"><span>메모</span><input id="eNote" type="text" value="' + esc(it.note || '') + '" placeholder="예: 비회계(기초이월)"></label>' +
+    '<div id="editAssetWrap" style="' + assetDisplay + '">' + assetFieldsHtml('edit') + '</div>' +
+    '<p class="sheet-note" style="margin:2px 2px 0">수량·평균단가는 입고·출고·실사로만 바뀌어요. 바뀐 항목만 이력에 남아요.</p>' +
+    '<div style="height:10px"></div>' +
+    '<button type="button" class="btn primary block" data-act="submitEdit" data-id="' + esc(it.id) + '">변경 저장</button>' +
+    (totalQty(it) === 0 ? '<div style="height:8px"></div><button type="button" class="btn danger block" data-act="submitArchive" data-id="' + esc(it.id) + '">품목 보관 (목록에서 숨기기)</button>' : '') +
+    '<p class="sheet-note" style="margin-top:8px">보관은 재고(사무실+위탁)가 0일 때만 돼요. 지금 재고 ' + fmt(totalQty(it)) + esc(it.unit) + '</p>'
+  );
+  var eAcq = document.getElementById('editAcqDate'); if(eAcq) eAcq.value = it.acquiredDate || '';
+  var eCost = document.getElementById('editAcqCost'); if(eCost) eCost.value = it.acquisitionCost > 0 ? it.acquisitionCost : '';
+  var eLife = document.getElementById('editLife'); if(eLife) eLife.value = it.usefulLife || '';
+  var eAccum = document.getElementById('editAccum'); if(eAccum) eAccum.value = it.accumDepr > 0 ? it.accumDepr : '';
+  bindAssetInputs('edit');
+}
+
+/* ── 품목 추가 시트 ── */
 function updateAddPreview(){
   var prev = document.getElementById('addPrev'); if(!prev) return;
-  var type = currentAdd.type;
+  var cat = currentAdd.category, acct = currentAdd.acct;
+  var defs = state.settings.defaultMins || {};
   var name = readVal('addName');
-  var unit = readVal('addUnit') || TYPE_DEFAULTS[type].unit;
-  var mEl = document.getElementById('addMin'); var minStock = (mEl && mEl.value !== '') ? num(mEl.value) : TYPE_DEFAULTS[type].min;
+  var unit = readVal('addUnit') || (state.settings.defaultUnits[cat] || '개');
+  var mEl = document.getElementById('addMin'); var minStock = (mEl && mEl.value !== '') ? num(mEl.value) : (acct === '유형자산' ? 0 : (defs[cat] !== undefined ? defs[cat] : 0));
   var qEl = document.getElementById('addQty'); var qty = (qEl && qEl.value !== '') ? num(qEl.value) : 0;
   var pEl = document.getElementById('addPrice'); var price = (pEl && pEl.value !== '') ? num(pEl.value) : 0;
   var bEl = document.getElementById('addBase'); var base = (bEl && bEl.value !== '') ? num(bEl.value) : 0;
-  var line = '<b>' + esc(type) + '</b>' + (name ? ' · <b>' + esc(name) + '</b>' : '') + ' · 단위 ' + esc(unit) + ' · 부족 기준 ' + fmt(minStock);
-  if(qty > 0){
+  var line = '<b>' + esc(acct) + '</b> · <b>' + esc(cat) + '</b>' + (name ? ' · <b>' + esc(name) + '</b>' : '') + ' · 단위 ' + esc(unit) + ' · 부족 기준 ' + fmt(minStock);
+  if(acct === '유형자산'){
+    var cost = readNum('addAcqCost'), accum = readNum('addAccum');
+    line += '<br>유형자산: 장부가액 <b>' + fmtWon(Math.max(0, cost - accum)) + '</b> (취득가액 ' + fmtWon(cost) + ' − 감가상각누계액 ' + fmtWon(accum) + ') — 재고금액 합계에서 제외돼요';
+  } else if(qty > 0){
     line += '<br>초기 <b>' + fmt(qty) + esc(unit) + '</b> 입고 · 평균 매입단가 <b>' + fmtWon(price) + '</b> · 입고 이력(초기 등록) 1건도 함께 남겨요';
   } else {
     line += '<br>초기 수량 0 — 품목만 등록하고 입고 이력은 남기지 않아요';
   }
-  if(base > 0) line += ' · 기준원가 <b>' + fmtWon(base) + '</b> 적용';
+  if(base > 0 && acct !== '유형자산') line += ' · 기준원가 <b>' + fmtWon(base) + '</b> 적용';
+  if(acct === '비회계') line += '<br>비회계: 수량만 추적하고 재고금액 집계에서 제외돼요';
   prev.innerHTML = line;
 }
 function openAddItem(){
-  currentAdd.type = (state.typeTab === '원자재') ? '원자재' : '완제품';
-  var d = TYPE_DEFAULTS[currentAdd.type];
+  var cats = state.settings.categories;
+  currentAdd.category = cats[0];
+  currentAdd.acct = '자산';
+  var cat = currentAdd.category;
+  var dUnit = state.settings.defaultUnits[cat] || '개';
+  var dMin = state.settings.defaultMins[cat] !== undefined ? state.settings.defaultMins[cat] : 5;
   openSheet(
     sheetHead('품목 추가') +
-    '<p class="sheet-note" style="margin-bottom:6px">monday <b>재고 품목</b> 보드에 새 품목을 바로 만들어요. 담당자는 <b>' + esc(DEFAULT_ASSIGNEE.name) + '</b>로 지정돼요.</p>' +
-    '<div class="chips" role="radiogroup" aria-label="구분">' + addTypeChipsHtml() + '</div>' +
+    '<p class="sheet-note" style="margin-bottom:6px">새 품목을 <b>재고원장</b>에 등록해요. 회계구분에 따라 재고금액 집계가 달라져요.</p>' +
+    '<div class="field"><span>회계구분</span><div class="chips" style="margin-top:0" role="radiogroup" aria-label="회계구분">' + acctChipsHtml('pickAddAcct', currentAdd.acct) + '</div></div>' +
+    '<div class="field"><span>카테고리</span><div class="chips" style="margin-top:0" role="radiogroup" aria-label="카테고리">' + catChipsHtml('pickAddCat', cat) + '</div></div>' +
     '<label class="field"><span>품목명 *</span><input id="addName" type="text" autocomplete="off" placeholder="예: 뾱뾱이 탐험대"></label>' +
     '<div class="row2">' +
-      '<label class="field"><span>단위</span><input id="addUnit" type="text" autocomplete="off" value="' + esc(d.unit) + '"></label>' +
-      '<label class="field"><span>부족 기준</span><input id="addMin" type="number" inputmode="decimal" min="0" step="any" value="' + d.min + '"></label>' +
+      '<label class="field"><span>단위</span><input id="addUnit" type="text" autocomplete="off" value="' + esc(dUnit) + '"></label>' +
+      '<label class="field"><span>부족 기준(적정재고)</span><input id="addMin" type="number" inputmode="decimal" min="0" step="any" value="' + esc(dMin) + '"></label>' +
     '</div>' +
     '<div class="row2">' +
       '<label class="field"><span>초기 수량</span><input id="addQty" type="number" inputmode="decimal" min="0" step="any" value="0"></label>' +
       '<label class="field"><span>매입 단가 (원)</span><input id="addPrice" type="number" inputmode="decimal" min="0" step="any" value="0"></label>' +
     '</div>' +
-    '<p class="sheet-note" style="margin:-4px 2px 4px">비회계 재고(기초이월 등)는 매입 단가를 <b>0원</b>으로 두면 돼요.</p>' +
     '<div class="row2">' +
       '<label class="field"><span>기준 원가 (원·선택)</span><input id="addBase" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>' +
-      '<label class="field"><span>비고 (선택)</span><input id="addNote" type="text" placeholder="예: 비회계(기초이월)"></label>' +
+      '<label class="field"><span>보관위치 (선택)</span><input id="addLoc" type="text" placeholder="예: 사무국 2층 A선반"></label>' +
     '</div>' +
-    '<p class="sheet-note" style="margin:0 2px 2px">기준 원가는 직접 제작(3D) 제품의 실제 원가용 — 비우면 평균 매입단가를 써요.</p>' +
+    '<label class="field"><span>메모 (선택)</span><input id="addNote" type="text" placeholder="예: 비회계(기초이월)"></label>' +
+    '<div id="addAssetWrap" style="display:none">' + assetFieldsHtml('add') + '</div>' +
     '<div class="preview" id="addPrev"></div>' +
     '<button type="button" class="btn primary block" data-act="submitAddItem">품목 추가 저장</button>'
   );
-  ['addName','addUnit','addMin','addQty','addPrice','addBase','addNote'].forEach(function(id){
+  ['addName','addUnit','addMin','addQty','addPrice','addBase','addLoc','addNote'].forEach(function(id){
     var el = document.getElementById(id); if(el) el.addEventListener('input', updateAddPreview);
   });
+  bindAssetInputs('add');
   updateAddPreview();
 }
+
 function updateSettlePreview(it){
   var prev = document.getElementById('prev'); if(!prev) return;
   var el = document.getElementById('fRemain'); if(!el || el.value === ''){ prev.innerHTML = '매장에 남은 수량을 입력하면 판매 수량이 자동으로 계산돼요.'; return; }
@@ -874,34 +930,28 @@ function openSettle(id){
     '<p class="sheet-item">' + esc(it.name) + '<small>위탁 중 ' + fmt(it.consign) + esc(it.unit) + ' · 사무실 ' + fmt(it.qty) + esc(it.unit) + ' · 평균 매입단가 ' + fmtWon(it.avg) + '</small></p>' +
     '<label class="field"><span>매장에 남은 수량 *</span><input id="fRemain" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>' +
     '<label class="field"><span>판매가 (원, 1개당 · 선택)</span><input id="fPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>' +
-    '<label class="field"><span>날짜</span><input id="fDate" type="date" value="' + todayStr() + '"></label>' +
+    '<label class="field"><span>날짜</span><input id="fDate" type="date" value="' + esc(state.today || todayStr()) + '" max="' + esc(state.today || todayStr()) + '"></label>' +
     '<div class="preview" id="prev">매장에 남은 수량을 입력하면 판매 수량이 자동으로 계산돼요.</div>' +
     '<button type="button" class="btn primary block" data-act="submitSettle" data-id="' + esc(it.id) + '">정산하고 판매 이력 만들기</button>'
   );
   ['fRemain','fPrice'].forEach(function(i){ var el = document.getElementById(i); if(el) el.addEventListener('input', function(){ updateSettlePreview(it); }); });
 }
 function openSettings(){
-  var tokState = state.token ? '<span class="state-dot"></span>토큰 저장됨' : '<span class="state-dot off"></span>토큰 없음';
+  var u = state.user || {};
   openSheet(
     sheetHead('설정') +
-    '<div class="sheet-sec" style="border-top:none;margin-top:4px;padding-top:0"><h4>monday 연결</h4>' +
-      '<p class="sheet-note" style="margin-bottom:8px">' + tokState + ' · 토큰은 이 브라우저에만(localStorage) 저장돼요.</p>' +
-      '<a class="btn block" href="' + CFG.tokenUrl + '" target="_blank" rel="noopener" style="margin-bottom:8px">토큰 발급 페이지 바로 열기 ↗</a>' +
-      '<label class="field"><span>새 토큰 입력 (붙여넣고 저장)</span><input id="setToken" type="password" autocomplete="off" spellcheck="false" placeholder="monday API 토큰"></label>' +
-      '<div class="row2"><button type="button" class="btn primary" data-act="saveToken">토큰 저장</button><button type="button" class="btn danger" data-act="deleteToken">토큰 삭제</button></div>' +
+    '<div class="sheet-sec" style="border-top:none;margin-top:4px;padding-top:0"><h4>내 계정</h4>' +
+      '<p class="sheet-note"><span class="state-dot"></span><b>' + esc(u.name || '') + '</b> · ' + esc(u.email || '') + (u.isAdmin ? ' · 관리자' : '') + '</p>' +
+      '<p class="sheet-note" style="margin-top:4px">Google 로그인(Cloudflare Access)으로 들어와요 — API 토큰이 필요 없어요.</p>' +
     '</div>' +
     '<div class="sheet-sec" id="secInstall"><h4>앱으로 설치</h4>' +
       '<button type="button" class="btn block" id="btnInstall">📲 앱으로 설치</button>' +
       '<p class="sheet-note" style="margin-top:8px">버튼을 누르면 설치 창이 뜨거나, 홈 화면에 추가하는 두 단계를 알려드려요.</p>' +
     '</div>' +
-    '<div class="sheet-sec"><h4>보드 ID</h4>' +
-      '<label class="field"><span>재고 품목 보드 ID</span><input id="setStockBoard" type="text" inputmode="numeric" value="' + esc(state.stockBoardId) + '"></label>' +
-      '<label class="field"><span>입출고 이력 보드 ID</span><input id="setHistBoard" type="text" inputmode="numeric" value="' + esc(state.historyBoardId) + '"></label>' +
-      '<div class="row2"><button type="button" class="btn primary" data-act="saveBoards">보드 ID 저장</button><button type="button" class="btn" data-act="resetBoards">기본값 복원</button></div>' +
-      '<p class="sheet-note" style="margin-top:8px">기본값: 재고 품목 ' + CFG.stockBoardId + ' · 입출고 이력 ' + CFG.historyBoardId + '</p>' +
-    '</div>' +
     '<div class="sheet-sec"><h4>연결 상태</h4>' +
-      '<p class="sheet-note">' + (state.loadError ? '⚠ ' + esc(state.loadError) : (state.loaded ? '정상 연결 · 품목 ' + state.items.length + '종 · 이력 ' + state.history.length + '건' : '아직 불러오지 않았어요')) + '<br>부족 기준 배지: 총 재고(사무실+위탁) ≤ 부족 기준일 때 표시</p>' +
+      '<p class="sheet-note">' + (state.loadError ? '⚠ ' + esc(state.loadError) : (state.loaded ? '정상 연결 · 품목 ' + state.summary.activeCount + '종 (보관 ' + state.summary.archivedCount + '종) · 이력 ' + state.logs.length + '건' : '아직 불러오지 않았어요')) + '<br>' +
+      (state.mode ? '모드 ' + esc(state.mode) + ' · ' : '') + '버전 ' + esc(state.version || '—') + ' · 마지막 갱신 ' + esc(state.lastLoadedAt || '—') + '<br>부족 기준 배지: 총 재고(사무실+위탁) ≤ 부족 기준일 때 표시 (유형자산은 표시 안 함)</p>' +
+      '<button type="button" class="btn block" data-act="reloadSettings">↻ 데이터 새로고침</button>' +
     '</div>'
   );
   var bi = document.getElementById('btnInstall'); if(bi) bi.addEventListener('click', function(){ doInstall(); });
@@ -911,7 +961,7 @@ function openSettings(){
 function toast(msg){
   var t = document.getElementById('toast');
   t.textContent = msg; t.classList.add('show');
-  clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove('show'); }, 2400);
+  clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove('show'); }, 2600);
 }
 function refreshAfterChange(msg){
   toast(msg);
@@ -926,17 +976,19 @@ document.addEventListener('click', function(e){
   var act = el.dataset.act;
   if(act === 'sheetBackdrop'){ if(e.target === el) closeSheet(); return; }
   if(act === 'reload'){ loadAll(); return; }
+  if(act === 'reloadSettings'){ closeSheet(); loadAll(); return; }
   if(act === 'openSettings'){ openSettings(); return; }
   if(act === 'closeSheet'){ closeSheet(); return; }
   if(act === 'switchView'){ state.view = el.dataset.view; render(); return; }
-  if(act === 'switchType'){ state.typeTab = el.dataset.type; render(); return; }
+  if(act === 'switchAcct'){ state.acctFilter = el.dataset.acct; state.histLimit = 200; render(); return; }
+  if(act === 'moreHistory'){ state.histLimit += 200; render(); return; }
   if(act === 'openAddItem'){ if(state.loading) return; openAddItem(); return; }
 
   var id = el.dataset.id;
   if(act === 'openReceive'){ openReceive(id); return; }
   if(act === 'openOut'){ openOut(id); return; }
   if(act === 'openCount'){ openCount(id); return; }
-  if(act === 'openCost'){ openCost(id); return; }
+  if(act === 'openEdit'){ openEdit(id); return; }
   if(act === 'openSettle'){ openSettle(id); return; }
   if(act === 'pickType'){
     currentOut.type = el.dataset.type;
@@ -946,14 +998,45 @@ document.addEventListener('click', function(e){
     if(it) updateOutPreview(it);
     return;
   }
-  if(act === 'pickAddType'){
-    var nt = el.dataset.type; if(!TYPE_DEFAULTS[nt]) return;
-    var prevDef = TYPE_DEFAULTS[currentAdd.type], nextDef = TYPE_DEFAULTS[nt];
-    currentAdd.type = nt;
-    document.querySelectorAll('.sheet .chip[data-act="pickAddType"]').forEach(function(c){ var on = c.dataset.type === nt; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true':'false'); });
-    var uEl = document.getElementById('addUnit'); if(uEl && (uEl.value.trim() === '' || uEl.value.trim() === prevDef.unit)) uEl.value = nextDef.unit;
-    var mnEl = document.getElementById('addMin'); if(mnEl && (mnEl.value.trim() === '' || mnEl.value.trim() === String(prevDef.min))) mnEl.value = String(nextDef.min);
+  if(act === 'pickAddCat'){
+    var nc = el.dataset.cat; if(state.settings.categories.indexOf(nc) < 0) return;
+    var prevCat = currentAdd.category;
+    currentAdd.category = nc;
+    document.querySelectorAll('.sheet .chip[data-act="pickAddCat"]').forEach(function(c){ var on = c.dataset.cat === nc; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true':'false'); });
+    var prevUnit = state.settings.defaultUnits[prevCat] || '', nextUnit = state.settings.defaultUnits[nc] || '개';
+    var prevMin = state.settings.defaultMins[prevCat] !== undefined ? String(state.settings.defaultMins[prevCat]) : '';
+    var nextMin = currentAdd.acct === '유형자산' ? '0' : (state.settings.defaultMins[nc] !== undefined ? String(state.settings.defaultMins[nc]) : '0');
+    var uEl = document.getElementById('addUnit'); if(uEl && (uEl.value.trim() === '' || uEl.value.trim() === prevUnit)) uEl.value = nextUnit;
+    var mnEl = document.getElementById('addMin'); if(mnEl && (mnEl.value.trim() === '' || mnEl.value.trim() === prevMin)) mnEl.value = nextMin;
     updateAddPreview();
+    return;
+  }
+  if(act === 'pickAddAcct'){
+    var nt = el.dataset.acct; if(ACCT_FILTERS.indexOf(nt) < 0 || nt === '전체') return;
+    var prevAcct = currentAdd.acct;
+    currentAdd.acct = nt;
+    document.querySelectorAll('.sheet .chip[data-act="pickAddAcct"]').forEach(function(c){ var on = c.dataset.acct === nt; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true':'false'); });
+    var wrap = document.getElementById('addAssetWrap'); if(wrap) wrap.style.display = (nt === '유형자산') ? '' : 'none';
+    var minEl = document.getElementById('addMin');
+    var defMin = state.settings.defaultMins[currentAdd.category] !== undefined ? state.settings.defaultMins[currentAdd.category] : 0;
+    if(minEl){
+      if(nt === '유형자산' && (minEl.value.trim() === '' || minEl.value.trim() === String(defMin) || minEl.value.trim() === '0')) minEl.value = '0';
+      if(prevAcct === '유형자산' && nt !== '유형자산' && (minEl.value.trim() === '0' || minEl.value.trim() === '')) minEl.value = String(defMin);
+    }
+    updateAddPreview();
+    return;
+  }
+  if(act === 'pickEditCat'){
+    var ec = el.dataset.cat; if(state.settings.categories.indexOf(ec) < 0) return;
+    currentEdit.category = ec;
+    document.querySelectorAll('.sheet .chip[data-act="pickEditCat"]').forEach(function(c){ var on = c.dataset.cat === ec; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true':'false'); });
+    return;
+  }
+  if(act === 'pickEditAcct'){
+    var et = el.dataset.acct; if(ACCT_FILTERS.indexOf(et) < 0 || et === '전체') return;
+    currentEdit.acct = et;
+    document.querySelectorAll('.sheet .chip[data-act="pickEditAcct"]').forEach(function(c){ var on = c.dataset.acct === et; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true':'false'); });
+    var ew = document.getElementById('editAssetWrap'); if(ew) ew.style.display = (et === '유형자산') ? '' : 'none';
     return;
   }
   if(act === 'chipMemo'){
@@ -972,8 +1055,11 @@ document.addEventListener('click', function(e){
     var itr = findItem(id); if(!itr) return;
     var q = readNum('fQty'), p = readNum('fPrice');
     if(!(q > 0)){ toast('수량을 1 이상 입력해 주세요'); return; }
-    if(!(p >= 0) || document.getElementById('fPrice').value === ''){ toast('매입 단가를 입력해 주세요'); return; }
-    busyRun(el, '저장 중…', function(){ return doReceive(itr, { qty: q, price: p, vendor: readVal('fVendor'), memo: '', date: readVal('fDate') || todayStr() }).then(function(){ return refreshAfterChange('입고 기록 완료 · 평균 매입단가를 갱신했어요'); }); });
+    if(readRaw('fPrice') === '' || p < 0){ toast('매입 단가를 입력해 주세요'); return; }
+    busyRun(el, '저장 중…', function(){
+      return api('stockIn', { itemId: itr.id, qty: q, unitPrice: p, vendor: readVal('fVendor'), memo: '', date: readVal('fDate') || state.today || todayStr() })
+        .then(function(){ return refreshAfterChange('입고 기록 완료 · 평균 매입단가를 갱신했어요'); });
+    });
     return;
   }
   if(act === 'submitOut'){
@@ -981,9 +1067,14 @@ document.addEventListener('click', function(e){
     var q2 = readNum('fQty'); var t2 = currentOut.type;
     if(!(q2 > 0)){ toast('수량을 1 이상 입력해 주세요'); return; }
     if(q2 > ito.qty){ toast('사무실 수량(' + fmt(ito.qty) + ')보다 많이 출고할 수 없어요'); return; }
+    var priceRaw = readRaw('fPrice');
     var p2 = (t2 === '판매') ? readNum('fPrice') : 0;
-    if(t2 === '판매' && document.getElementById('fPrice').value === ''){ toast('판매가를 입력해 주세요'); return; }
-    busyRun(el, '저장 중…', function(){ return doOutbound(ito, { type: t2, qty: q2, price: p2, memo: readVal('fMemo'), date: readVal('fDate') || todayStr() }).then(function(){ return refreshAfterChange(t2 + ' 출고 완료'); }); });
+    if(t2 === '판매' && priceRaw === ''){ toast('판매가를 입력해 주세요'); return; }
+    var payloadOut = { itemId: ito.id, type: t2, qty: q2, memo: readVal('fMemo'), date: readVal('fDate') || state.today || todayStr() };
+    if(t2 === '판매') payloadOut.price = p2;
+    busyRun(el, '저장 중…', function(){
+      return api('stockOut', payloadOut).then(function(){ return refreshAfterChange(t2 + ' 출고 완료'); });
+    });
     return;
   }
   if(act === 'submitCount'){
@@ -992,13 +1083,37 @@ document.addEventListener('click', function(e){
     if(!remEl || remEl.value === ''){ toast('남은 수량을 입력해 주세요'); return; }
     var r2 = num(remEl.value);
     if(r2 < 0){ toast('남은 수량은 0 이상이어야 해요'); return; }
-    busyRun(el, '저장 중…', function(){ return doCount(itk, { remaining: r2, memo: readVal('fMemo') }).then(function(){ var d = itk.qty - r2; return refreshAfterChange(d === 0 ? '실사 완료 · 변동 없음' : '실사 기록 완료'); }); });
+    busyRun(el, '저장 중…', function(){
+      return api('adjustStock', { itemId: itk.id, mode: 'count', remaining: r2, memo: readVal('fMemo') }).then(function(res){
+        var d = r2 - itk.qty;
+        return refreshAfterChange(d === 0 ? '실사 완료 · 변동 없음' : '실사 기록 완료');
+      });
+    });
     return;
   }
-  if(act === 'submitCost'){
-    var itb = findItem(id); if(!itb) return;
-    var cEl = document.getElementById('fCost'); var cv = cEl && cEl.value !== '' ? num(cEl.value) : 0;
-    busyRun(el, '저장 중…', function(){ return doSaveBaseCost(itb, cv).then(function(){ return refreshAfterChange('기준 원가를 저장했어요'); }); });
+  if(act === 'submitEdit'){
+    var ite = findItem(id); if(!ite) return;
+    var pName = readVal('eName');
+    if(!pName){ toast('품목명을 입력해 주세요'); return; }
+    var payloadEdit = {
+      id: ite.id, name: pName, category: currentEdit.category, unit: readVal('eUnit'),
+      minStock: readNum('eMin'), baseCost: readNum('eBase'), location: readVal('eLoc'), note: readVal('eNote'),
+      accountingType: currentEdit.acct,
+      acquiredDate: readVal('editAcqDate'), acquisitionCost: readNum('editAcqCost'), usefulLife: readVal('editLife'), accumDepr: readNum('editAccum')
+    };
+    if(!payloadEdit.unit){ toast('단위를 입력해 주세요'); return; }
+    busyRun(el, '저장 중…', function(){
+      return api('updateItem', payloadEdit).then(function(){ return refreshAfterChange('품목 정보를 저장했어요'); });
+    });
+    return;
+  }
+  if(act === 'submitArchive'){
+    var ita = findItem(id); if(!ita) return;
+    if(totalQty(ita) > 0){ toast('재고가 ' + fmt(totalQty(ita)) + ita.unit + ' 남아 있어 보관할 수 없어요'); return; }
+    if(!window.confirm('이 품목을 보관 처리할까요?\n보관하면 목록에서 숨겨져요.')) return;
+    busyRun(el, '보관 중…', function(){
+      return api('archiveItem', { itemId: ita.id, reason: '보관 처리' }).then(function(){ return refreshAfterChange('품목을 보관 처리했어요'); });
+    });
     return;
   }
   if(act === 'submitSettle'){
@@ -1006,20 +1121,25 @@ document.addEventListener('click', function(e){
     var sEl = document.getElementById('fRemain');
     if(!sEl || sEl.value === ''){ toast('매장에 남은 수량을 입력해 주세요'); return; }
     var rs = num(sEl.value);
-    var pEl = document.getElementById('fPrice'); var ps = (pEl && pEl.value !== '') ? num(pEl.value) : null;
-    busyRun(el, '저장 중…', function(){ return doConsignSettle(its, { remaining: rs, price: ps, date: readVal('fDate') || todayStr() }).then(function(){ return refreshAfterChange('위탁 정산 완료 · 판매 수량 ' + fmt(its.consign - rs) + '개'); }); });
+    var pEl = document.getElementById('fPrice'); var hasPrice = pEl && pEl.value !== '';
+    var payloadSettle = { itemId: its.id, mode: 'consignSettle', remaining: rs, date: readVal('fDate') || state.today || todayStr() };
+    if(hasPrice) payloadSettle.price = num(pEl.value);
+    busyRun(el, '저장 중…', function(){
+      return api('adjustStock', payloadSettle).then(function(){ return refreshAfterChange('위탁 정산 완료 · 판매 수량 ' + fmt(its.consign - rs) + '개'); });
+    });
     return;
   }
   if(act === 'submitAddItem'){
     if(state.busy) return;
     var anName = readVal('addName');
     if(!anName){ toast('품목명을 입력해 주세요'); var anEl = document.getElementById('addName'); if(anEl) anEl.focus(); return; }
-    var dup = state.items.some(function(x){ return String(x.name || '').trim() === anName; });
+    var dup = state.items.some(function(x){ return String(x.name || '').trim().toLowerCase() === anName.toLowerCase(); });
     if(dup){ toast('이미 같은 이름의 품목이 있어요: ' + anName); return; }
-    var anType = currentAdd.type;
-    var anUnit = readVal('addUnit') || TYPE_DEFAULTS[anType].unit;
+    var anCat = currentAdd.category, anAcct = currentAdd.acct;
+    var anUnit = readVal('addUnit') || (state.settings.defaultUnits[anCat] || '개');
     var anMinEl = document.getElementById('addMin');
-    var anMin = (anMinEl && anMinEl.value !== '') ? num(anMinEl.value) : TYPE_DEFAULTS[anType].min;
+    var defMinAdd = state.settings.defaultMins[anCat] !== undefined ? state.settings.defaultMins[anCat] : 0;
+    var anMin = (anMinEl && anMinEl.value !== '') ? num(anMinEl.value) : (anAcct === '유형자산' ? 0 : defMinAdd);
     if(anMin < 0){ toast('부족 기준은 0 이상이어야 해요'); return; }
     var anQtyEl = document.getElementById('addQty');
     var anQty = (anQtyEl && anQtyEl.value !== '') ? num(anQtyEl.value) : 0;
@@ -1030,45 +1150,29 @@ document.addEventListener('click', function(e){
     var anBEl = document.getElementById('addBase');
     var anBase = (anBEl && anBEl.value !== '') ? num(anBEl.value) : 0;
     if(anBase < 0){ toast('기준 원가는 0 이상이어야 해요'); return; }
-    var anNote = readVal('addNote');
-    var anf = { type: anType, name: anName, unit: anUnit, minStock: anMin, qty: anQty, price: anPrice, baseCost: anBase, note: anNote };
+    var payloadAdd = {
+      name: anName, category: anCat, unit: anUnit, minStock: anMin, qty: anQty, avg: anPrice, baseCost: anBase,
+      location: readVal('addLoc'), note: readVal('addNote'), accountingType: anAcct
+    };
+    if(anAcct === '유형자산'){
+      payloadAdd.acquiredDate = readVal('addAcqDate');
+      payloadAdd.acquisitionCost = readNum('addAcqCost');
+      payloadAdd.usefulLife = readVal('addLife');
+      payloadAdd.accumDepr = readNum('addAccum');
+    }
     state.busy = true; var oldLabel = el.textContent; el.textContent = '저장 중…'; el.disabled = true;
-    doAddItem(anf).then(function(r){
+    api('createItem', payloadAdd).then(function(r){
       state.busy = false;
-      state.view = 'home'; state.typeTab = anf.type;
-      toast(r.history ? '품목을 추가했어요 · 초기 입고 이력도 남겼어요' : '품목을 추가했어요');
+      state.view = 'home'; state.acctFilter = '전체'; state.histLimit = 200;
+      toast(anQty > 0 ? '품목을 추가했어요 · 초기 입고 이력도 남겼어요' : '품목을 추가했어요');
       closeSheet();
       return loadAll();
     }).catch(function(err){
       state.busy = false;
-      if(err && err.code === 'partial'){
-        closeSheet(); toast(err.message); loadAll();
-      } else {
-        el.textContent = oldLabel; el.disabled = false;
-        var emsg = (err && err.message) ? err.message : '알 수 없는 오류';
-        toast((err && err.code === 'graphql' ? 'monday가 저장을 거절했어요 · ' : '품목을 추가하지 못했어요 · ') + emsg);
-      }
+      el.textContent = oldLabel; el.disabled = false;
+      var emsg = (err && err.message) ? err.message : '알 수 없는 오류';
+      toast('품목을 추가하지 못했어요 · ' + emsg);
     });
-    return;
-  }
-  if(act === 'saveToken'){
-    var tv = readVal('setToken');
-    if(!tv){ toast('토큰을 붙여넣어 주세요'); return; }
-    state.token = tv; savePrefs(); closeSheet(); toast('토큰을 저장했어요'); loadAll();
-    return;
-  }
-  if(act === 'deleteToken'){
-    state.token = ''; state.items = []; state.history = []; state.loaded = false; state.loadError = null; savePrefs(); closeSheet(); toast('토큰을 삭제했어요'); render();
-    return;
-  }
-  if(act === 'saveBoards'){
-    var sb = readVal('setStockBoard'), hb = readVal('setHistBoard');
-    if(!sb || !hb){ toast('보드 ID 두 개를 모두 입력해 주세요'); return; }
-    state.stockBoardId = sb; state.historyBoardId = hb; savePrefs(); closeSheet(); toast('보드 ID를 저장했어요'); loadAll();
-    return;
-  }
-  if(act === 'resetBoards'){
-    state.stockBoardId = CFG.stockBoardId; state.historyBoardId = CFG.historyBoardId; savePrefs(); closeSheet(); toast('기본 보드 ID로 되돌렸어요'); loadAll();
     return;
   }
   if(act === 'copy4'){
@@ -1245,9 +1349,7 @@ if('serviceWorker' in navigator){
 }
 
 /* 시작 */
-loadPrefs();
-render();
-if(state.token) loadAll();
+loadAll();
 })();
 </script>
 </body>
