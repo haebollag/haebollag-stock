@@ -271,7 +271,7 @@ class MockStockApi:
         return {
             'user': {'email': email, 'name': name, 'isAdmin': email in ('admin@haebollag.com', 'himiki@haebollag.com')},
             'settings': self._public_settings(), 'mode': 'PROD', 'serverTime': f'{self.today}T00:00:00.000Z',
-            'today': self.today, 'version': '0.2-draft-2026-12-28',
+            'today': self.today, 'version': '0.4-2026-12-30',
         }
 
     def list_items(self, payload):
@@ -287,7 +287,7 @@ class MockStockApi:
         s = self._summary()
         out = {
             'mode': 'PROD', 'serverTime': f'{self.today}T00:00:00.000Z', 'today': self.today,
-            'items': [self.public_item(it) for it in lst], 'version': '0.2-draft-2026-12-28',
+            'items': [self.public_item(it) for it in lst], 'version': '0.4-2026-12-30',
         }
         out.update(s)
         out['totalStockValue'] = s['inventoryValue']
@@ -320,6 +320,8 @@ class MockStockApi:
         if not name:
             raise ApiFail('VALIDATION', '품목명을 입력해 주세요.')
         for it in self.items:
+            if it['status'] == 'archived':
+                continue  # 보관(archived) 품목은 중복 이름 체크에서 제외 — 활성 품목끼리만 차단
             if it['name'].strip().lower() == name.lower():
                 raise ApiFail('VALIDATION', f'이미 같은 이름의 품목이 있어요: {name}')
         s = self.settings
@@ -369,7 +371,7 @@ class MockStockApi:
                 raise ApiFail('VALIDATION', '품목명을 입력해 주세요.')
             if name != it['name']:
                 for o in self.items:
-                    if o['id'] != it['id'] and o['name'].strip().lower() == name.lower():
+                    if o['id'] != it['id'] and o['status'] != 'archived' and o['name'].strip().lower() == name.lower():
                         raise ApiFail('VALIDATION', f'이미 같은 이름의 품목이 있어요: {name}')
                 changes.append(f"품목명 {it['name']}→{name}")
                 nxt['name'] = name
@@ -552,6 +554,22 @@ class MockStockApi:
         log = self._log(it, 'ARCHIVE', '보관', 0, 0, 0, 0, reason)
         return {'item': self.public_item(it), 'log': log, 'changed': True}
 
+    def restore_item(self, payload):
+        it = self._item(payload.get('itemId') or payload.get('id'))
+        if it['status'] != 'archived':
+            raise ApiFail('CONFLICT', '보관된 품목만 복원할 수 있어요.')
+        key = it['name'].strip().lower()
+        for o in self.items:
+            if o['id'] == it['id']:
+                continue
+            if o['status'] != 'archived' and o['name'].strip().lower() == key:
+                raise ApiFail('CONFLICT', '같은 이름의 사용 중인 품목이 있어요. 이름을 바꾼 뒤 복원해 주세요.')
+        reason = str(payload.get('reason', payload.get('memo')) or '').strip()[:200] or '보관함에서 복원'
+        it['status'] = 'active'
+        it['updatedAt'] = f'{self.today}T00:00:00.000Z'; it['updatedBy'] = self.email.lower()
+        log = self._log(it, 'UPDATE', '복원', 0, it['qty'], 0, it['consign'], reason)
+        return {'item': self.public_item(it), 'log': log, 'changed': True}
+
     # ── dispatch ────────────────────────────────────────────
     def handle(self, body):
         action = str((body or {}).get('action') or '')
@@ -567,7 +585,7 @@ class MockStockApi:
             if self.email.lower() not in ALLOWED:
                 raise ApiFail('FORBIDDEN', f'이 계정은 해볼락 재고를 쓸 수 없어요: {self.email.lower()}')
             if action == 'settings':
-                return self._ok({'settings': self._public_settings(), 'mode': 'PROD', 'serverTime': f'{self.today}T00:00:00.000Z', 'version': '0.2-draft-2026-12-28'})
+                return self._ok({'settings': self._public_settings(), 'mode': 'PROD', 'serverTime': f'{self.today}T00:00:00.000Z', 'version': '0.4-2026-12-30'})
             if action == 'listItems':
                 return self._ok(self.list_items(payload))
             if action == 'listLog':
@@ -584,6 +602,8 @@ class MockStockApi:
                 return self._ok(self.adjust_stock(payload))
             if action == 'archiveItem':
                 return self._ok(self.archive_item(payload))
+            if action == 'restoreItem':
+                return self._ok(self.restore_item(payload))
             raise ApiFail('NOT_FOUND', '알 수 없는 action 이에요: ' + action)
         except ApiFail as e:
             return self._err(e.code, e.message)

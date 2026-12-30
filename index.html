@@ -109,7 +109,19 @@ h1,h2,h3,p{margin:0}
 .acct-chips .chip .cnt{font-size:11px;font-weight:800;background:var(--chip);border-radius:999px;padding:0 5px;color:var(--ink)}
 .acct-chips .chip.on .cnt{background:rgba(255,255,255,.24);color:var(--accent-ink)}
 .acct-chips .lowdot{font-size:11px;font-weight:800;background:var(--bad-bg);color:var(--bad);border-radius:999px;padding:0 5px}
-.addrow{display:flex;justify-content:flex-end;margin:-4px 0 8px}
+/* 보관함 — 상단 요약(＋ 품목 추가 옆) 알약 버튼 · 보관된 품목 목록(홈 목록·합계와 분리) */
+.archive-btn{flex:none;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);border-radius:13px;padding:9px 12px;font-size:13px;font-weight:700;line-height:1.2;color:var(--ink);white-space:nowrap}
+.archive-btn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.archive-btn .cnt{font-size:11px;font-weight:800;background:var(--chip);border-radius:999px;padding:0 5px;color:var(--ink)}
+.archive-btn.on .cnt{background:rgba(255,255,255,.24);color:var(--accent-ink)}
+.archive-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 2px 4px}
+.archive-head .sec-title{margin:0}
+.archive-count{font-size:12.5px;font-weight:700;color:var(--muted)}
+.arch-badge{background:var(--chip);color:var(--muted)}
+.unit-tag{font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;border:1px solid var(--line);color:var(--muted)}
+.acct-자산{background:#e4efe0;color:#2b5a33}
+.card.archived-item{border-style:dashed;background:var(--surface2)}
+.addrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px 0 8px}
 .add-item-btn{border:1px solid var(--accent);background:var(--surface);color:var(--accent);border-radius:13px;padding:9px 14px;font-weight:700;font-size:14px;line-height:1.2;display:inline-flex;align-items:center;gap:4px}
 .add-item-btn:active{transform:scale(.97)}
 @media (min-width:820px){ .addrow{margin:-6px 0 8px} }
@@ -130,6 +142,7 @@ h1,h2,h3,p{margin:0}
 @media (prefers-color-scheme: dark){
   .acct-비회계{background:#3b3323;color:#e8d49c}
   .acct-유형자산{background:#243247;color:#b6cdf2}
+  .acct-자산{background:#22362a;color:#a8ddb2}
 }
 .loc{font-size:11.5px;color:var(--muted)}
 .qtyrow{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:6px;margin:10px 0 6px}
@@ -180,6 +193,7 @@ h1,h2,h3,p{margin:0}
 .t-품목생성{background:#e3f0e3;color:#2b5a33}
 .t-품목수정{background:#efe6d8;color:#5b4936}
 .t-보관{background:#333;color:#ddd}
+.t-복원{background:#dbeaf3;color:#1f4e6b}
 @media (prefers-color-scheme: dark){
   .t-입고{background:#263d22;color:#a9e0a0}
   .t-판매{background:#4a3a16;color:#f4cf7d}
@@ -191,6 +205,7 @@ h1,h2,h3,p{margin:0}
   .t-품목생성{background:#233a26;color:#a9dfb0}
   .t-품목수정{background:#3a3024;color:#d8c5ae}
   .t-보관{background:#222;color:#bbb}
+  .t-복원{background:#1c3342;color:#9fd0e8}
 }
 .filter-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .filter-row select{flex:1;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:9px 10px;font-size:14px}
@@ -308,7 +323,7 @@ h1,h2,h3,p{margin:0}
 /* ───────────── 상수 ───────────── */
 var API_URL = '/api';
 var OUT_TYPES = ['판매','위탁','행사','증정','파손'];
-var HIST_TYPES = ['입고','판매','위탁','행사','증정','파손','실사','조정','품목생성','품목수정','보관'];
+var HIST_TYPES = ['입고','판매','위탁','행사','증정','파손','실사','조정','품목생성','품목수정','보관','복원'];
 var ACCT_FILTERS = ['전체','자산','비회계','유형자산'];
 /* 화면 표시 라벨 — 내부 값·API·시트(회계구분 열)는 '자산' 그대로 두고 화면에만 '재고'로 보여준다. 유형자산은 그대로. */
 var ACCT_LABELS = { '자산': '재고' };
@@ -335,6 +350,7 @@ function monthStartStr(){ var d=new Date(); return d.getFullYear()+'-'+pad2(d.ge
 function mmdd(s){ if(!s) return ''; var p=String(s).split('-'); return p.length>=3 ? (p[1]+'.'+p[2]) : s; }
 function signed(n){ n = Number(n)||0; if(n > 0) return '+' + fmt(n); if(n < 0) return '−' + fmt(-n); return '0'; }
 function nowKst(){ var d=new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes()); }
+function fmtKst(iso){ var d = new Date(iso); if(!iso || isNaN(d.getTime())) return String(iso || '—'); return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
 function cloneSettings(s){
   return {
     categories: (s.categories||[]).slice(), units: (s.units||[]).slice(),
@@ -356,9 +372,9 @@ function mergeSettings(s){
 /* ───────────── 상태 ───────────── */
 var state = {
   user: null, settings: cloneSettings(DEFAULT_SETTINGS), mode: '', version: '', today: todayStr(),
-  items: [], logs: [], summary: emptySummary(),
+  items: [], archivedItems: [], logs: [], summary: emptySummary(),
   loaded: false, loading: false, loadError: null, blocked: null,
-  view: 'home', acctFilter: '전체', histFilter: '전체',
+  view: 'home', acctFilter: '전체', histFilter: '전체', archiveOpen: false,
   period: { start: monthStartStr(), end: todayStr() },
   busy: false, lastLoadedAt: '', histLimit: 200
 };
@@ -406,12 +422,15 @@ function loadAll(){
     state.today = me.today || todayStr();
     state.settings = mergeSettings(me.settings);
     return Promise.all([
-      api('listItems', {}),
+      api('listItems', { includeArchived: true }),
       api('listLog', { limit: 5000 })
     ]);
   }).then(function(r){
     var li = r[0] || {}, lg = r[1] || {};
-    state.items = li.items || [];
+    /* 보관(archived) 품목은 홈 목록(state.items)과 절대 섞지 않고 state.archivedItems 에 따로 둔다 */
+    var allItems = li.items || [];
+    state.items = allItems.filter(function(it){ return it.status !== 'archived'; });
+    state.archivedItems = allItems.filter(function(it){ return it.status === 'archived'; });
     state.summary = {
       activeCount: Number(li.activeCount)||0, archivedCount: Number(li.archivedCount)||0, lowCount: Number(li.lowCount)||0,
       inventoryValue: Number(li.inventoryValue)||0, fixedAssetCost: Number(li.fixedAssetCost)||0,
@@ -441,6 +460,7 @@ function totalQty(it){ if(it.totalQty !== undefined && it.totalQty !== null) ret
 function isLow(it){ return !!it.low; }
 function itemStockValue(it){ return Number(it.value)||0; }
 function findItem(id){ for(var i=0;i<state.items.length;i++) if(String(state.items[i].id) === String(id)) return state.items[i]; return null; }
+function findArchivedItem(id){ for(var i=0;i<state.archivedItems.length;i++) if(String(state.archivedItems[i].id) === String(id)) return state.archivedItems[i]; return null; }
 function round2(n){ return Math.round(n*100)/100; }
 
 function parseUsefulLifeMonths(text){
@@ -556,15 +576,19 @@ function homeHtml(){
        '<div class="hero-val" id="heroInventory">' + fmtWon(s.inventoryValue) + '</div>' +
        '<div class="hero-sub">품목 ' + s.activeCount + '종 · ' + (s.lowCount ? '부족 ' + s.lowCount + '종 확인 필요' : '부족 품목 없음') + '</div>' +
        '<div class="hero-fa"><span>유형자산 장부가액</span><b id="heroFixedBook">' + fmtWon(s.fixedAssetBookValue) + '</b></div></section>';
-  h += '<div class="addrow"><button type="button" class="add-item-btn" data-act="openAddItem">+ 품목 추가</button></div>';
+  h += '<div class="addrow"><button type="button" class="archive-btn' + (state.archiveOpen ? ' on' : '') + '" id="archiveBtn" data-act="toggleArchive" aria-pressed="' + (state.archiveOpen ? 'true' : 'false') + '" aria-controls="archivePanel">🗃️ 보관함 <span class="cnt" id="archiveCount">' + s.archivedCount + '</span></button>' +
+       '<button type="button" class="add-item-btn" data-act="openAddItem">+ 품목 추가</button></div>';
   h += '<div class="acct-chips" role="tablist" aria-label="회계구분 필터">' + ACCT_FILTERS.map(function(f){
     var on = (state.acctFilter === f);
     var cnt = acctChipCount(f);
     return '<button type="button" role="tab" aria-selected="' + (on?'true':'false') + '" class="chip' + (on?' on':'') + '" data-act="switchAcct" data-acct="' + f + '">' + esc(acctLabel(f)) + ' <span class="cnt">' + cnt + '</span>' + (on && lowF ? '<span class="lowdot">부족 ' + lowF + '</span>' : '') + '</button>';
   }).join('') + '</div>';
 
+  if(state.archiveOpen){ h += archiveHtml(); return h; }
+
   if(!s.activeCount && !items.length){
     h += '<div class="empty" id="emptyAll"><b>아직 등록된 품목이 없어요</b><br>‘+ 품목 추가’로 첫 품목을 등록하면 여기에 나타나요.' +
+         (s.archivedCount ? '<br>보관함에 <b>' + s.archivedCount + '종</b>이 있어요 — 위 <b>보관함</b> 버튼에서 볼 수 있어요.' : '') +
          '<div><button type="button" class="add-item-btn" data-act="openAddItem">+ 첫 품목 등록하기</button></div></div>';
     return h;
   }
@@ -613,6 +637,27 @@ function itemCardHtml(it){
     '</div>';
   h += '</article>';
   return h;
+}
+/* ── 보관함 (archived) — 홈 목록·합계·부족 알림과 분리해서 보여 주고 복원할 수 있다 ── */
+function archiveHtml(){
+  var a = state.archivedItems || [];
+  var h = '<section class="archive-panel" id="archivePanel" aria-label="보관함">' +
+    '<div class="archive-head"><h2 class="sec-title">보관함</h2><span class="archive-count">보관 ' + a.length + '종</span></div>' +
+    '<p class="sub-hint">보관된 품목은 홈 목록·재고 합계·부족 알림에 섞이지 않아요. 복원하면 홈 목록으로 다시 꺼내져요.</p>';
+  if(!a.length) return h + '<div class="empty" id="emptyArchive">보관된 품목이 없어요.</div></section>';
+  return h + '<div class="cards">' + a.map(archivedCardHtml).join('') + '</div></section>';
+}
+function archivedCardHtml(it){
+  var t = acctOf(it);
+  return '<article class="card archived-item" data-archived-item="' + esc(it.id) + '" data-acct="' + esc(t) + '">' +
+    '<div class="card-head"><h3>' + esc(it.name) + '</h3><span class="badge arch-badge">보관</span></div>' +
+    '<div class="catline"><span class="cat-tag">' + esc(it.category) + '</span>' +
+      '<span class="acct-tag acct-' + esc(t) + '">' + esc(acctLabel(t)) + '</span>' +
+      '<span class="unit-tag">단위 ' + esc(it.unit) + '</span></div>' +
+    '<div class="meta">보관 일시 <b>' + esc(fmtKst(it.updatedAt)) + '</b> · 사무실 ' + fmt(it.qty) + esc(it.unit) + ' · 위탁 ' + fmt(it.consign) + esc(it.unit) + '</div>' +
+    '<div class="act-row" style="grid-template-columns:1fr">' +
+      '<button type="button" class="pill primary" data-act="submitRestore" data-id="' + esc(it.id) + '">복원 (목록으로 꺼내기)</button>' +
+    '</div></article>';
 }
 function consignHtml(){
   var list = state.items.filter(function(it){ return Number(it.consign) > 0; });
@@ -1043,8 +1088,9 @@ document.addEventListener('click', function(e){
   if(act === 'reloadSettings'){ closeSheet(); loadAll(); return; }
   if(act === 'openSettings'){ openSettings(); return; }
   if(act === 'closeSheet'){ closeSheet(); return; }
-  if(act === 'switchView'){ state.view = el.dataset.view; render(); return; }
-  if(act === 'switchAcct'){ state.acctFilter = el.dataset.acct; state.histLimit = 200; render(); return; }
+  if(act === 'switchView'){ state.view = el.dataset.view; if(state.view !== 'home') state.archiveOpen = false; render(); return; }
+  if(act === 'switchAcct'){ state.acctFilter = el.dataset.acct; state.archiveOpen = false; state.histLimit = 200; render(); return; }
+  if(act === 'toggleArchive'){ state.archiveOpen = !state.archiveOpen; render(); return; }
   if(act === 'moreHistory'){ state.histLimit += 200; render(); return; }
   if(act === 'openAddItem'){ if(state.loading) return; openAddItem(); return; }
 
@@ -1211,6 +1257,19 @@ document.addEventListener('click', function(e){
     if(!window.confirm('이 품목을 보관 처리할까요?\n보관하면 목록에서 숨겨져요.')) return;
     busyRun(el, '보관 중…', function(){
       return api('archiveItem', { itemId: ita.id, reason: '보관 처리' }).then(function(){ return refreshAfterChange('품목을 보관 처리했어요'); });
+    });
+    return;
+  }
+  if(act === 'submitRestore'){
+    var itrs = findArchivedItem(id); if(!itrs) return;
+    if(!window.confirm('‘' + itrs.name + '’ 품목을 보관함에서 꺼내 홈 목록으로 복원할까요?')) return;
+    busyRun(el, '복원 중…', function(){
+      return api('restoreItem', { itemId: itrs.id }).then(function(){
+        toast('보관함에서 복원했어요 · 홈 목록에 다시 표시돼요');
+        return loadAll().then(function(){
+          if(state.archiveOpen && (!state.archivedItems || !state.archivedItems.length)){ state.archiveOpen = false; render(); }
+        });
+      });
     });
     return;
   }
