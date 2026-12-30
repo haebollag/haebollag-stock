@@ -2,7 +2,7 @@
 """해볼락 재고 PWA 로컬 검증 (실서비스 `/api` 모드) — 로컬 HTTP 서버 + 모의 /api + Playwright.
 
 - 토큰 게이트 없음 · /api(me·listItems·listLog·createItem·updateItem·stockIn·stockOut·adjustStock·archiveItem) 연동
-- 자산 / 비회계 / 유형자산(수기 감가상각누계액·장부가액) 구분 · 품목 0종 빈 상태 UX
+- 재고(내부값 `자산` — 화면 라벨만 `재고`) / 비회계 / 유형자산(수기 감가상각누계액·장부가액) 구분 · 품목 0종 빈 상태 UX
 - 입고 · 판매 · 위탁 · 위탁 정산 · 실사 · 품목 수정 · 보관 · 이력 · 월말 4숫자(CSV)
 - 접근 권한 없음(FORBIDDEN) · 네트워크 오류 · 320px / 1280px 레이아웃
 """
@@ -115,7 +115,7 @@ print('== [0] 정적 파일 · 워커 보존 ==')
 t.ok('monday' not in html_src.lower(), 'index.html: monday 잔재 0')
 t.ok('API 토큰을 입력' not in html_src and 'tokenUrl' not in html_src and 'gateToken' not in html_src, 'index.html: 토큰 게이트 코드 제거')
 t.ok("fetch(API_URL" in html_src or "fetch(API_URL," in html_src, 'index.html: /api fetch 사용')
-t.ok('api.monday.com' not in sw_src and "haebollag-stock-v5" in sw_src, 'sw.js: 캐시 v5 · monday 제거')
+t.ok('api.monday.com' not in sw_src and "haebollag-stock-v6" in sw_src and "haebollag-stock-v5" not in sw_src, 'sw.js: 캐시 v6 · monday 제거')
 t.ok("/api" in sw_src and "url.pathname === '/api'" in sw_src, 'sw.js: /api 캐시 제외')
 t.ok("connect-src 'self'" in headers_src and 'monday' not in headers_src, "_headers: CSP connect-src 'self'")
 t.ok(worker_src.startswith(proxy_src), '_worker.js: cloudflare/proxy-function.js 소스 그대로 포함')
@@ -123,7 +123,15 @@ t.ok('onRequestPost' in worker_src and 'onRequestGet' in worker_src and 'export 
 t.ok('env.ASSETS.fetch' in worker_src and "/api" in worker_src, '_worker.js: /api 외 요청은 ASSETS 로')
 t.ok(json.loads(routes_src) == {'version': 1, 'include': ['/api', '/api/*'], 'exclude': []}, '_routes.json: /api · /api/* 만 Worker')
 wf = open(os.path.join(ROOT, '.github/workflows/deploy-cloudflare-pages.yml'), encoding='utf-8').read()
-t.ok('dist/_worker.js' in wf and 'dist/_routes.json' in wf, 'workflow: _worker.js · _routes.json 필수 확인')
+t.ok("-name '*.js'" in wf and "-name '*.json'" in wf and 'dist/index.html' in wf and 'dist/_headers' in wf and '! -name \'staticwebapp.config.json\'' in wf,
+     'workflow: 루트 *.js·*.json 복사(_worker.js·_routes.json 포함) · index.html·_headers 필수 확인 · 배포 전 내부 파일 차단')
+# 회계구분 라벨: 내부 값·시트 호환 '자산' 유지, 화면 라벨만 '재고'
+t.ok("var ACCT_LABELS = { '자산': '재고' };" in html_src and 'function acctLabel(t){ return ACCT_LABELS[t] || t; }' in html_src, 'index.html: ACCT_LABELS 자산→재고 표시 매핑')
+t.ok("ACCT_FILTERS = ['전체','자산','비회계','유형자산']" in html_src and "accountingTypes: ['자산','비회계','유형자산']" in html_src, 'index.html: 필터·설정 내부 값은 자산 그대로 (API·시트 호환)')
+t.ok('회계구분 자산' not in html_src and '회계구분 재고' in html_src, 'index.html: 안내문 회계구분 자산 → 재고')
+t.ok('회계구분 재고만' in html_src and '회계구분 자산만' not in html_src, 'index.html: 월말 안내 회계구분 재고만')
+t.ok('유형자산' in html_src and "'유형자산'" in html_src, 'index.html: 유형자산 용어 보존')
+t.ok("var UNIT_PRESETS = ['개','박스','세트','장','롤','g'];" in html_src and 'id="addUnitChips"' in html_src and 'id="editUnitChips"' in html_src, 'index.html: 단위 원터치 칩 상수·추가/수정 시트 칩 컨테이너')
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(headless=True)
@@ -154,7 +162,10 @@ with sync_playwright() as pw:
     t.ok(page.inner_text('#heroInventory').strip() == '₩0', '히어로 재고자산 ₩0')
     t.ok(page.inner_text('#heroFixedBook').strip() == '₩0', '히어로 유형자산 장부가액 ₩0')
     chips = page.locator('.acct-chips .chip').all_inner_texts()
-    t.ok(len(chips) == 4 and all(x.split()[0] in ('전체', '자산', '비회계', '유형자산') for x in chips), '회계구분 필터 칩 4개: 전체/자산/비회계/유형자산 ' + str(chips))
+    t.ok([x.split()[0] for x in chips] == ['전체', '재고', '비회계', '유형자산'], '회계구분 필터 칩 4개 라벨: 전체/재고/비회계/유형자산 ' + str(chips))
+    t.ok(page.locator('.acct-chips .chip[data-act="switchAcct"][data-acct="자산"]').inner_text().startswith('재고'), '재고 칩의 내부 data-acct 는 자산 유지')
+    t.ok(page.locator('.acct-chips .chip', has_text=re.compile(r'^자산\b')).count() == 0, '필터 탭에 단독 자산 라벨 없음')
+    t.ok('회계구분 재고' in page.inner_text('.hero-l'), '히어로 라벨 회계구분 재고: ' + page.inner_text('.hero-l'))
     t.ok(all(c.strip().endswith('0') for c in chips), '빈 장부: 칩 카운트 모두 0 ' + str(chips))
     page.screenshot(path=os.path.join(PREVIEW, 'local_01_empty_390x844.png'))
 
@@ -167,13 +178,34 @@ with sync_playwright() as pw:
     t.ok('모드 PROD' in st, '설정: 모드 PROD 표시')
     page.click('.sheet [data-act="closeSheet"]')
 
-    # ── S2. 품목 추가 — 자산(완제품) ──────────────────────────
-    print('== [2] 품목 추가 — 자산 ==')
+    # ── S2. 품목 추가 — 재고(내부값 자산 · 완제품) ────────────
+    print('== [2] 품목 추가 — 재고(내부값 자산 · 완제품) ==')
     click_act(page, 'openAddItem')
     sheet = page.inner_text('.sheet')
     t.ok('회계구분' in sheet and '카테고리' in sheet, '추가 시트: 회계구분·카테고리 칩')
     accts = page.locator('.sheet .chip[data-act="pickAddAcct"]').all_inner_texts()
-    t.ok([a.strip() for a in accts] == ['자산', '비회계', '유형자산'], '회계구분 칩 자산/비회계/유형자산 ' + str(accts))
+    t.ok([a.strip() for a in accts] == ['재고', '비회계', '유형자산'], '추가 시트 회계구분 칩 라벨 재고/비회계/유형자산 ' + str(accts))
+    t.ok(page.locator('.sheet .chip[data-act="pickAddAcct"][data-acct="자산"]').inner_text().strip() == '재고', '추가 시트: 재고 칩 내부값 자산 유지')
+    t.ok(page.locator('.sheet .chip[data-act="pickAddAcct"].on').inner_text().strip() == '재고', '추가 시트: 기본 선택 라벨 재고')
+    # 단위 원터치 선택 칩
+    uchips = [a.strip() for a in page.locator('#addUnitChips .chip').all_inner_texts()]
+    t.ok(uchips == ['개', '박스', '세트', '장', '롤', 'g'], '단위 원터치 칩 목록 개/박스/세트/장/롤/g ' + str(uchips))
+    t.ok(page.locator('#addUnitChips .chip.on').all_inner_texts() == ['개'], '단위 칩: 기본값 개 선택 표시')
+    t.ok(page.locator('#addUnitChips').evaluate("(el) => el.previousElementSibling.contains(document.getElementById('addUnit'))"), '단위 칩은 단위 입력칸 바로 아래')
+    page.click('#addUnitChips .chip[data-unit="박스"]')
+    t.ok(page.input_value('#addUnit') == '박스', '단위 칩 박스 탭 → 입력칸 박스')
+    t.ok(page.locator('#addUnitChips .chip.on').all_inner_texts() == ['박스'], '단위 칩: 박스만 선택 표시')
+    t.ok('단위 박스' in page.inner_text('#addPrev'), '단위 칩 탭 → 미리보기 단위 갱신: ' + page.inner_text('#addPrev').replace('\n', ' '))
+    page.fill('#addUnit', '권')
+    t.ok(page.locator('#addUnitChips .chip.on').count() == 0, '단위 직접 입력 권 → 선택 칩 없음')
+    t.ok('단위 권' in page.inner_text('#addPrev'), '단위 직접 입력 권 → 미리보기 반영')
+    page.fill('#addUnit', '개')
+    t.ok(page.locator('#addUnitChips .chip.on').all_inner_texts() == ['개'], '단위 직접 입력 개 → 개 칩 선택 표시')
+    page.screenshot(path=os.path.join(PREVIEW, 'local_08_add_item_units_390x844.png'))
+    # 단위 칩 한 줄(또는 두 줄) 배치 · 가로 넘침 0
+    ubox = page.evaluate('''() => { const b = document.getElementById('addUnitChips'); const cs = [...b.querySelectorAll('.chip')]; const tops = [...new Set(cs.map(c => Math.round(c.getBoundingClientRect().top)))]; return {rows: tops.length, overflow: b.scrollWidth - b.clientWidth, minH: Math.min(...cs.map(c => Math.round(c.getBoundingClientRect().height)))}; }''')
+    t.ok(ubox['rows'] <= 2 and ubox['overflow'] <= 0, '390px 단위 칩 1~2줄 · 가로 넘침 0 ' + str(ubox))
+    t.ok(ubox['minH'] >= 32, '단위 칩 터치 높이 ≥ 32px ' + str(ubox))
     t.ok(page.input_value('#addUnit') == '개' and page.input_value('#addMin') == '5', '완제품 기본 단위 개 · 부족 기준 5')
     page.fill('#addName', '뾱뾱이 탐험대')
     page.fill('#addQty', '10')
@@ -182,6 +214,7 @@ with sync_playwright() as pw:
     page.fill('#addLoc', '사무국 2층 A선반')
     page.fill('#addNote', '테스트 메모')
     prev = page.inner_text('#addPrev')
+    t.ok(prev.strip().startswith('재고 · 완제품'), '추가 미리보기 회계구분 라벨 재고: ' + prev.replace('\n', ' '))
     t.ok('초기' in prev and '₩1,000' in prev and '기준원가' in prev, '추가 미리보기 문구 ' + prev.replace('\n', ' '))
     submit_and_wait(page, 'submitAddItem')
     req = last_req(mock, 'createItem')
@@ -189,7 +222,7 @@ with sync_playwright() as pw:
          and req.get('unit') == '개' and req.get('minStock') == 5 and req.get('qty') == 10 and req.get('avg') == 1000
          and req.get('baseCost') == 1200 and req.get('location') == '사무국 2층 A선반' and req.get('note') == '테스트 메모', 'createItem payload ' + str(req))
     c1 = card_text(page, '뾱뾱이 탐험대')
-    t.ok(c1 is not None, '자산 카드 표시')
+    t.ok(c1 is not None, '재고(내부값 자산) 카드 표시')
     t.ok('사무실 | 10' in c1 and '위탁 | 0' in c1 and '총 | 10 개' in c1, '카드 수량 사무실 10 · 위탁 0 · 총 10 개: ' + str(c1)[:160])
     t.ok('평균 매입단가 ₩1,000' in c1 and '재고금액 ₩12,000' in c1, '카드 평균단가 ₩1,000 · 재고금액(기준원가 1200×10) ₩12,000')
     t.ok('기준원가 ₩1,200 적용' in c1 and '완제품' in c1 and '📍 사무국 2층 A선반' in c1, '카드 기준원가·카테고리·보관위치')
@@ -216,12 +249,12 @@ with sync_playwright() as pw:
     t.ok('부족 · 기준 2' in c2, '비회계 카드: 부족 배지 (총 2 ≤ 기준 2)')
     t.ok(page.inner_text('#heroInventory').strip() == '₩12,000', '비회계는 재고자산 합계에서 제외 (₩12,000 유지)')
     chips = [c.split()[0] + ':' + c.split()[1] if len(c.split()) > 1 else c for c in page.locator('.acct-chips .chip').all_inner_texts()]
-    t.ok(any(x.startswith('전체') and '2' in x for x in chips) and any(x.startswith('자산') and '1' in x for x in chips) and any(x.startswith('비회계') and '1' in x for x in chips), '칩 카운트 전체 2 / 자산 1 / 비회계 1 ' + str(chips))
+    t.ok(any(x.startswith('전체') and '2' in x for x in chips) and any(x.startswith('재고') and '1' in x for x in chips) and any(x.startswith('비회계') and '1' in x for x in chips), '칩 카운트 전체 2 / 재고 1 / 비회계 1 ' + str(chips))
 
     # ── S4. 품목 추가 — 유형자산(감가상각) ────────────────────
     print('== [4] 품목 추가 — 유형자산(감가상각) ==')
     click_act(page, 'openAddItem')
-    t.ok(not page.locator('#addAssetWrap').is_visible(), '자산 선택 시 유형자산 입력칸 숨김')
+    t.ok(not page.locator('#addAssetWrap').is_visible(), '재고 선택 시 유형자산 입력칸 숨김')
     page.click('.sheet .chip[data-act="pickAddAcct"][data-acct="유형자산"]')
     t.ok(page.locator('#addAssetWrap').is_visible(), '유형자산 선택 시 감가상각 입력칸 표시')
     t.ok(page.input_value('#addMin') == '0', '유형자산: 부족 기준 0 자동')
@@ -246,12 +279,13 @@ with sync_playwright() as pw:
     t.ok(page.inner_text('#heroFixedBook').strip() == '₩230,000', '히어로 유형자산 장부가액 ₩230,000')
     t.ok(page.inner_text('#heroInventory').strip() == '₩12,000', '재고자산에는 유형자산 미포함 (₩12,000)')
 
-    # 회계구분 필터
-    for f, expect in [('유형자산', '사무실 모니터'), ('비회계', '지원사업 잔여 굿즈'), ('자산', '뾱뾱이 탐험대'), ('전체', None)]:
+    # 회계구분 필터 (화면에 보이는 라벨 '재고' 클릭 → 내부값 '자산' 필터)
+    for f, label, expect in [('유형자산', '유형자산', '사무실 모니터'), ('비회계', '비회계', '지원사업 잔여 굿즈'), ('자산', '재고', '뾱뾱이 탐험대'), ('전체', '전체', None)]:
         page.click(f'.acct-chips .chip[data-act="switchAcct"][data-acct="{f}"]')
+        t.ok(page.locator(f'.acct-chips .chip[data-act="switchAcct"][data-acct="{f}"]').inner_text().split()[0] == label, f'필터 탭 라벨 {label}')
         names = page.locator('.card.item h3').all_inner_texts()
         if expect:
-            t.ok(names == [expect], f'필터 {f} → {expect} 1개 ' + str(names))
+            t.ok(names == [expect], f'필터 {label} → {expect} 1개 ' + str(names))
         else:
             t.ok(sorted(names) == sorted(['뾱뾱이 탐험대', '지원사업 잔여 굿즈', '사무실 모니터']), '필터 전체 → 3개 ' + str(names))
     page.screenshot(path=os.path.join(PREVIEW, 'local_02_home_types_390x844.png'))
@@ -344,6 +378,19 @@ with sync_playwright() as pw:
     page.click('.card.item[data-item="IT-0001"] [data-act="openEdit"]')
     ed = page.inner_text('.sheet')
     t.ok('품목 수정' in ed and '변경 저장' in ed, '수정 시트 열림')
+    eaccts = [a.strip() for a in page.locator('.sheet .chip[data-act="pickEditAcct"]').all_inner_texts()]
+    t.ok(eaccts == ['재고', '비회계', '유형자산'], '수정 시트 회계구분 칩 라벨 재고/비회계/유형자산 ' + str(eaccts))
+    t.ok(page.locator('.sheet .chip[data-act="pickEditAcct"].on').inner_text().strip() == '재고', '수정 시트: 현재 회계구분 라벨 재고 표시 (내부값 자산)')
+    t.ok(page.locator('.sheet .chip[data-act="pickEditAcct"][data-acct="자산"]').count() == 1, '수정 시트: 재고 칩 내부값 자산 유지')
+    euchips = [a.strip() for a in page.locator('#editUnitChips .chip').all_inner_texts()]
+    t.ok(euchips == ['개', '박스', '세트', '장', '롤', 'g'], '수정 시트 단위 원터치 칩 목록 ' + str(euchips))
+    t.ok(page.locator('#editUnitChips .chip.on').all_inner_texts() == ['개'], '수정 시트 단위 칩: 현재 단위 개 선택 표시')
+    page.click('#editUnitChips .chip[data-unit="세트"]')
+    t.ok(page.input_value('#eUnit') == '세트' and page.locator('#editUnitChips .chip.on').all_inner_texts() == ['세트'], '수정 시트 단위 칩 세트 탭 → 입력칸·선택 표시 세트')
+    page.fill('#eUnit', '대')
+    t.ok(page.locator('#editUnitChips .chip.on').count() == 0, '수정 시트 단위 직접 입력 대 → 선택 칩 없음')
+    page.click('#editUnitChips .chip[data-unit="개"]')
+    t.ok(page.input_value('#eUnit') == '개' and page.locator('#editUnitChips .chip.on').all_inner_texts() == ['개'], '수정 시트 단위 칩 개 탭 → 원래 단위 복귀')
     t.ok(page.locator('[data-act="submitArchive"]').count() == 0, '재고 남은 품목: 보관 버튼 없음')
     t.ok('수량·평균단가는 입고·출고·실사로만' in ed, '수정 시트 안내 문구')
     page.fill('#eBase', '1500')
@@ -416,6 +463,7 @@ with sync_playwright() as pw:
     t.ok('기말재고 ₩12,000' in mt, '기말재고 ₩12,000 (자산만 · 기준원가 1,500×총 8)')
     t.ok('로스 ₩1,200' in mt, '로스 ₩1,200 (실사 −1 × 1,200)')
     defs = page.inner_text('.defs')
+    t.ok('기말재고 = 지금 재고(사무실 + 위탁) × 기준원가(없으면 평균 매입단가) — 회계구분 재고만' in defs.replace('\n', ' '), '월말 안내: 회계구분 재고만: ' + defs.replace('\n', ' ')[:200])
     t.ok('유형자산 장부가액(참고) = ₩150,000' in defs and '취득가액 ₩350,000' in defs and '감가상각누계액 ₩200,000' in defs, '유형자산 장부가액 참고 줄 ' + defs.replace('\n', ' ')[:200])
     t.ok('매출 ₩16,500' in defs, '매출 ₩16,500 (9,000 + 7,500)')
     # 엑셀용 4숫자 복사
@@ -520,6 +568,29 @@ with sync_playwright() as pw:
     t.ok(p3.locator('#emptyAll').count() == 1, '다시 시도 후 정상 로드 (빈 상태)')
     t.ok(mock3.calls[:3] == ['me', 'listItems', 'listLog'], '다시 시도: me → listItems → listLog 재호출 ' + str(mock3.calls[:3]))
     ctx3.close()
+
+    # ── S16. '재고' 라벨 빈 필터 안내 · 유형자산 카드 라벨 보존 ──
+    print("== [16] '재고' 빈 필터 안내 · 유형자산 카드 라벨 ==")
+    mock4 = MockStockApi(email='himiki@haebollag.com', today=TODAY)
+    rstate4 = {'abort': False}
+    st4, _ = mock4.handle({'action': 'createItem', 'payload': {'name': '기초이월 물품', 'category': '완제품', 'unit': '개', 'qty': 1, 'avg': 0, 'accountingType': '비회계'}})
+    st4b, _ = mock4.handle({'action': 'createItem', 'payload': {'name': '사무실 의자', 'category': '완제품', 'unit': '개', 'qty': 1, 'avg': 0, 'accountingType': '유형자산', 'acquiredDate': '2026-01-10', 'acquisitionCost': 100000, 'usefulLife': '5년', 'accumDepr': 20000}})
+    t.ok(st4 == 200 and st4b == 200, 'S16 모의 품목 생성 (비회계·유형자산)')
+    ctx4 = browser.new_context(viewport={'width': 390, 'height': 844})
+    p4 = ctx4.new_page()
+    p4.route('**/api', make_route(mock4, rstate4))
+    p4.goto(BASE + '/', wait_until='domcontentloaded')
+    wait_loaded(p4)
+    p4.click('.acct-chips .chip[data-act="switchAcct"][data-acct="자산"]')
+    emp = p4.inner_text('#emptyFilter')
+    t.ok(emp.strip() == '‘재고’ 회계구분의 품목이 없어요.', '재고 필터 빈 안내 문구 재고 라벨: ' + emp)
+    p4.click('.acct-chips .chip[data-act="switchAcct"][data-acct="비회계"]')
+    t.ok(p4.locator('.card.item h3').all_inner_texts() == ['기초이월 물품'], '비회계 필터 동작 유지')
+    p4.click('.acct-chips .chip[data-act="switchAcct"][data-acct="유형자산"]')
+    c4 = card_text(p4, '사무실 의자')
+    t.ok(c4 is not None and '유형자산' in c4, '유형자산 카드 배지 라벨 보존: ' + str(c4)[:120])
+    t.ok('유형자산' in p4.inner_text('.hero-fa') or '유형자산 장부가액' in p4.inner_text('.hero'), '히어로 유형자산 장부가액 라벨 보존')
+    ctx4.close()
 
     browser.close()
 

@@ -13,10 +13,12 @@ https://stock.haebollag.com
 
 - **monday.com 토큰 게이트는 제거됐다.** 팀원은 Google 로그인(Access)만 하면 되고, API 토큰·보드 ID 가 없다.
 - 화면은 `POST /api { action, payload }` 만 호출한다 — `me` · `listItems` · `listLog` · `createItem` · `updateItem` · `stockIn` · `stockOut` · `adjustStock` · `archiveItem`
-- 회계구분 **`자산` / `비회계` / `유형자산`** 3분류(상단 필터 칩 4개: 전체/자산/비회계/유형자산)
-  - `자산`: 수량 × 기준단가 → 재고자산 합계에 포함 · 부족 배지
+- 회계구분 3분류 — 화면 라벨 **`재고` / `비회계` / `유형자산`**(상단 필터 칩 4개: 전체/재고/비회계/유형자산)
+  - 화면 라벨 `재고`의 내부 값·API·시트 `회계구분` 열 값은 **`자산`** 그대로다(`ACCT_LABELS`·`acctLabel()` 로 표시만 `재고` — Apps Script·시트 호환 유지, `유형자산`은 그대로)
+  - `재고`(내부값 `자산`): 수량 × 기준단가 → 재고자산 합계에 포함 · 부족 배지
   - `비회계`: 수량만 추적 · 재고금액 0원 · 합계 제외 · 부족 배지 유지
   - `유형자산`: 취득일·취득가액·내용연수·감가상각누계액(수기 입력) → 장부가액 = `max(0, 취득가액 − 감가상각누계액)` · 합계 제외 · 정액법 참고값 표시(저장 안 함) · 상각완료 배지
+- 품목 추가·수정 폼의 `단위` 입력칸 바로 아래 **원터치 단위 칩**(`개`·`박스`·`세트`·`장`·`롤`·`g`) — 탭하면 입력칸에 바로 입력·현재 값과 같은 칩은 선택 표시, 직접 입력(권·대·kg·m 등)도 그대로 가능.
 - 품목 0종이면 깔끔한 빈 상태(첫 품목 등록 CTA). 권한 없는 계정은 `FORBIDDEN` 안내 카드(토큰 입력 아님).
 
 ## 구조 (저장소 루트)
@@ -24,10 +26,10 @@ https://stock.haebollag.com
 - `_worker.js` — Cloudflare Pages **Advanced Mode Worker** (루트). `cloudflare/proxy-function.js`(소스) + 진입점 래퍼.
 - `_routes.json` — `/api` · `/api/*` 만 Worker 로 보내고 나머지 정적 파일은 `env.ASSETS` 로 그대로 서빙.
 - `cloudflare/proxy-function.js` · `cloudflare/build_worker.py` — 프록시 소스와 `_worker.js` 재생성 스크립트(`python3 cloudflare/build_worker.py`).
-- `manifest.json`, `sw.js` — PWA(설치 가능). 서비스워커는 **네트워크 우선**, `/api`·비GET·타 origin 요청은 가로채지/캐시하지 않음 · 캐시 `haebollag-stock-v5`.
+- `manifest.json`, `sw.js` — PWA(설치 가능). 서비스워커는 **네트워크 우선**, `/api`·비GET·타 origin 요청은 가로채지/캐시하지 않음 · 캐시 `haebollag-stock-v6`.
 - `_headers` — CSP `connect-src 'self'`(monday 제거), nosniff, frame-ancestors none, index/sw no-cache.
-- `.github/workflows/deploy-cloudflare-pages.yml` — main push 시 dist(정적 파일 + `_worker.js`·`_routes.json`) → `wrangler pages deploy --project-name=haebollag-stock`. `_worker.js`·`_routes.json` 이 없으면 배포 중단(필수 확인).
-- `test/test_verify.py` + `test/mock_stock_api.py` — 로컬 HTTP + 모의 `/api` + Playwright 검증 (139 PASS / 0 FAIL · `test/run.log`).
+- `.github/workflows/deploy-cloudflare-pages.yml` — main push 시 dist(루트 `*.html`·`*.js`·`*.json`·`_headers` 복사 → `_worker.js`·`_routes.json` 포함) → `wrangler pages deploy --project-name=haebollag-stock`. `index.html`·`_headers` 가 없거나 내부 파일이 섞이면 배포 중단.
+- `test/test_verify.py` + `test/mock_stock_api.py` — 로컬 HTTP + 모의 `/api` + Playwright 검증 (180 PASS / 0 FAIL · `test/run.log`).
 - `preview/` — 로컬/라이브 스크린샷.
 
 ## 계산 규칙 (서버 = `haebollag-stock-sheets/gas/Code.gs`)
@@ -43,7 +45,7 @@ https://stock.haebollag.com
 ## 로컬 검증
 ```bash
 cd test && LD_LIBRARY_PATH=/workspace/.local/sysroot/usr/lib/x86_64-linux-gnu python3 test_verify.py
-# === RESULT: 139 PASS / 0 FAIL ===
+# === RESULT: 180 PASS / 0 FAIL ===
 ```
 
 ## 업무 포털 복귀 버튼

@@ -226,6 +226,8 @@ h1,h2,h3,p{margin:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
 .chip{border:1px solid var(--line);background:var(--surface2);border-radius:999px;padding:8px 12px;font-size:13.5px;font-weight:700;color:var(--ink)}
 .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.unit-chips{margin:-4px 0 4px}
+.unit-chips .chip{padding:7px 13px;font-size:13px;min-height:34px;display:inline-flex;align-items:center}
 .chip.soft{font-weight:600}
 .preview{background:var(--surface2);border:1px dashed var(--line);border-radius:13px;padding:10px 12px;font-size:13.5px;color:var(--muted);margin:12px 0 14px;min-height:44px}
 .preview b{color:var(--ink)}
@@ -296,6 +298,11 @@ var API_URL = '/api';
 var OUT_TYPES = ['판매','위탁','행사','증정','파손'];
 var HIST_TYPES = ['입고','판매','위탁','행사','증정','파손','실사','조정','품목생성','품목수정','보관'];
 var ACCT_FILTERS = ['전체','자산','비회계','유형자산'];
+/* 화면 표시 라벨 — 내부 값·API·시트(회계구분 열)는 '자산' 그대로 두고 화면에만 '재고'로 보여준다. 유형자산은 그대로. */
+var ACCT_LABELS = { '자산': '재고' };
+function acctLabel(t){ return ACCT_LABELS[t] || t; }
+/* 단위 원터치 칩 — 탭하면 단위 입력칸에 바로 들어가고, 직접 입력도 그대로 된다. */
+var UNIT_PRESETS = ['개','박스','세트','장','롤','g'];
 var DEFAULT_SETTINGS = {
   categories: ['완제품','원자재'],
   units: ['개','롤','박스','세트'],
@@ -533,7 +540,7 @@ function homeHtml(){
   var list = state.acctFilter === '전체' ? items : items.filter(function(it){ return acctOf(it) === state.acctFilter; });
   var lowF = list.filter(isLow).length;
   var h = '';
-  h += '<section class="hero"><div class="hero-l">재고자산 · 사무실 + 위탁 (회계구분 자산)</div>' +
+  h += '<section class="hero"><div class="hero-l">재고자산 · 사무실 + 위탁 (회계구분 재고)</div>' +
        '<div class="hero-val" id="heroInventory">' + fmtWon(s.inventoryValue) + '</div>' +
        '<div class="hero-sub">품목 ' + s.activeCount + '종 · ' + (s.lowCount ? '부족 ' + s.lowCount + '종 확인 필요' : '부족 품목 없음') + '</div>' +
        '<div class="hero-fa"><span>유형자산 장부가액</span><b id="heroFixedBook">' + fmtWon(s.fixedAssetBookValue) + '</b></div></section>';
@@ -541,7 +548,7 @@ function homeHtml(){
   h += '<div class="acct-chips" role="tablist" aria-label="회계구분 필터">' + ACCT_FILTERS.map(function(f){
     var on = (state.acctFilter === f);
     var cnt = acctChipCount(f);
-    return '<button type="button" role="tab" aria-selected="' + (on?'true':'false') + '" class="chip' + (on?' on':'') + '" data-act="switchAcct" data-acct="' + f + '">' + f + ' <span class="cnt">' + cnt + '</span>' + (on && lowF ? '<span class="lowdot">부족 ' + lowF + '</span>' : '') + '</button>';
+    return '<button type="button" role="tab" aria-selected="' + (on?'true':'false') + '" class="chip' + (on?' on':'') + '" data-act="switchAcct" data-acct="' + f + '">' + esc(acctLabel(f)) + ' <span class="cnt">' + cnt + '</span>' + (on && lowF ? '<span class="lowdot">부족 ' + lowF + '</span>' : '') + '</button>';
   }).join('') + '</div>';
 
   if(!s.activeCount && !items.length){
@@ -550,7 +557,7 @@ function homeHtml(){
     return h;
   }
   if(!list.length){
-    h += '<div class="empty" id="emptyFilter">‘' + esc(state.acctFilter) + '’ 회계구분의 품목이 없어요.</div>';
+    h += '<div class="empty" id="emptyFilter">‘' + esc(acctLabel(state.acctFilter)) + '’ 회계구분의 품목이 없어요.</div>';
     return h;
   }
   h += '<div class="cards">' + list.map(itemCardHtml).join('') + '</div>';
@@ -652,7 +659,7 @@ function monthlyHtml(){
       '<button type="button" class="btn primary block" data-act="copy4">엑셀용 4숫자 복사</button>' +
       '<button type="button" class="btn block" data-act="downloadCsv">전체 CSV 다운로드</button>' +
     '</div>' +
-    '<p class="defs">매입액 = 입고 수량 × 매입단가 (+ 초기 등록)<br>매출원가 = 판매 수량 × 매입단가 스냅샷 (위탁 정산 판매 포함)<br>로스 = 파손·실사 감소 수량 × 매입단가 스냅샷<br>기말재고 = 지금 재고(사무실 + 위탁) × 기준원가(없으면 평균 매입단가) — 회계구분 자산만<br>' +
+    '<p class="defs">매입액 = 입고 수량 × 매입단가 (+ 초기 등록)<br>매출원가 = 판매 수량 × 매입단가 스냅샷 (위탁 정산 판매 포함)<br>로스 = 파손·실사 감소 수량 × 매입단가 스냅샷<br>기말재고 = 지금 재고(사무실 + 위탁) × 기준원가(없으면 평균 매입단가) — 회계구분 재고만<br>' +
     '유형자산 장부가액(참고) = ' + fmtWon(s.fixedAssetBookValue) + ' (취득가액 ' + fmtWon(s.fixedAssetCost) + ' − 감가상각누계액 ' + fmtWon(s.fixedAssetAccumDepr) + ' · ' + s.fixedAssetCount + '종)<br>' +
     '기간 내 이력 ' + m.rows.length + '건 · 매출 ' + fmtWon(m.sales) + '</p>';
   return h;
@@ -807,6 +814,24 @@ function bindAssetInputs(p){
 }
 
 /* ── 품목 수정 시트 ── */
+function unitChipsHtml(act, cur){
+  var v = String(cur == null ? '' : cur).trim();
+  return UNIT_PRESETS.map(function(u){
+    var on = (u === v);
+    return '<button type="button" class="chip unit-chip' + (on?' on':'') + '" data-act="' + act + '" data-unit="' + esc(u) + '" aria-pressed="' + (on?'true':'false') + '">' + esc(u) + '</button>';
+  }).join('');
+}
+function syncUnitChips(boxId, inputId){
+  var box = document.getElementById(boxId), inp = document.getElementById(inputId);
+  if(!box) return;
+  var v = inp ? String(inp.value == null ? '' : inp.value).trim() : '';
+  var chips = box.querySelectorAll('.chip');
+  for(var i=0;i<chips.length;i++){
+    var on = (chips[i].dataset.unit === v);
+    chips[i].classList.toggle('on', on);
+    chips[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+}
 function catChipsHtml(act, cur){
   return state.settings.categories.map(function(c){
     var on = (c === cur);
@@ -817,7 +842,7 @@ function acctChipsHtml(act, cur){
   var types = state.settings.accountingTypes.length ? state.settings.accountingTypes : DEFAULT_SETTINGS.accountingTypes;
   return types.map(function(t){
     var on = (t === cur);
-    return '<button type="button" class="chip' + (on?' on':'') + '" data-act="' + act + '" data-acct="' + esc(t) + '" aria-pressed="' + on + '">' + esc(t) + '</button>';
+    return '<button type="button" class="chip' + (on?' on':'') + '" data-act="' + act + '" data-acct="' + esc(t) + '" aria-pressed="' + on + '">' + esc(acctLabel(t)) + '</button>';
   }).join('');
 }
 function openEdit(id){
@@ -834,6 +859,7 @@ function openEdit(id){
       '<label class="field"><span>단위</span><input id="eUnit" type="text" autocomplete="off" value="' + esc(it.unit) + '"></label>' +
       '<label class="field"><span>부족 기준(적정재고)</span><input id="eMin" type="number" inputmode="decimal" min="0" step="any" value="' + esc(it.minStock) + '"></label>' +
     '</div>' +
+    '<div class="chips unit-chips" id="editUnitChips" role="group" aria-label="단위 원터치 선택">' + unitChipsHtml('pickEditUnit', it.unit) + '</div>' +
     '<div class="row2">' +
       '<label class="field"><span>기준 원가 (원) — 0이면 평균단가</span><input id="eBase" type="number" inputmode="decimal" min="0" step="any" value="' + (it.baseCost > 0 ? esc(it.baseCost) : '') + '" placeholder="0"></label>' +
       '<label class="field"><span>보관위치</span><input id="eLoc" type="text" placeholder="예: 사무국 2층 A선반" value="' + esc(it.location || '') + '"></label>' +
@@ -851,6 +877,8 @@ function openEdit(id){
   var eLife = document.getElementById('editLife'); if(eLife) eLife.value = it.usefulLife || '';
   var eAccum = document.getElementById('editAccum'); if(eAccum) eAccum.value = it.accumDepr > 0 ? it.accumDepr : '';
   bindAssetInputs('edit');
+  var euInp = document.getElementById('eUnit'); if(euInp) euInp.addEventListener('input', function(){ syncUnitChips('editUnitChips', 'eUnit'); });
+  syncUnitChips('editUnitChips', 'eUnit');
 }
 
 /* ── 품목 추가 시트 ── */
@@ -864,7 +892,7 @@ function updateAddPreview(){
   var qEl = document.getElementById('addQty'); var qty = (qEl && qEl.value !== '') ? num(qEl.value) : 0;
   var pEl = document.getElementById('addPrice'); var price = (pEl && pEl.value !== '') ? num(pEl.value) : 0;
   var bEl = document.getElementById('addBase'); var base = (bEl && bEl.value !== '') ? num(bEl.value) : 0;
-  var line = '<b>' + esc(acct) + '</b> · <b>' + esc(cat) + '</b>' + (name ? ' · <b>' + esc(name) + '</b>' : '') + ' · 단위 ' + esc(unit) + ' · 부족 기준 ' + fmt(minStock);
+  var line = '<b>' + esc(acctLabel(acct)) + '</b> · <b>' + esc(cat) + '</b>' + (name ? ' · <b>' + esc(name) + '</b>' : '') + ' · 단위 ' + esc(unit) + ' · 부족 기준 ' + fmt(minStock);
   if(acct === '유형자산'){
     var cost = readNum('addAcqCost'), accum = readNum('addAccum');
     line += '<br>유형자산: 장부가액 <b>' + fmtWon(Math.max(0, cost - accum)) + '</b> (취득가액 ' + fmtWon(cost) + ' − 감가상각누계액 ' + fmtWon(accum) + ') — 재고금액 합계에서 제외돼요';
@@ -894,6 +922,7 @@ function openAddItem(){
       '<label class="field"><span>단위</span><input id="addUnit" type="text" autocomplete="off" value="' + esc(dUnit) + '"></label>' +
       '<label class="field"><span>부족 기준(적정재고)</span><input id="addMin" type="number" inputmode="decimal" min="0" step="any" value="' + esc(dMin) + '"></label>' +
     '</div>' +
+    '<div class="chips unit-chips" id="addUnitChips" role="group" aria-label="단위 원터치 선택">' + unitChipsHtml('pickAddUnit', dUnit) + '</div>' +
     '<div class="row2">' +
       '<label class="field"><span>초기 수량</span><input id="addQty" type="number" inputmode="decimal" min="0" step="any" value="0"></label>' +
       '<label class="field"><span>매입 단가 (원)</span><input id="addPrice" type="number" inputmode="decimal" min="0" step="any" value="0"></label>' +
@@ -910,6 +939,8 @@ function openAddItem(){
   ['addName','addUnit','addMin','addQty','addPrice','addBase','addLoc','addNote'].forEach(function(id){
     var el = document.getElementById(id); if(el) el.addEventListener('input', updateAddPreview);
   });
+  var auInp = document.getElementById('addUnit'); if(auInp) auInp.addEventListener('input', function(){ syncUnitChips('addUnitChips', 'addUnit'); });
+  syncUnitChips('addUnitChips', 'addUnit');
   bindAssetInputs('add');
   updateAddPreview();
 }
@@ -998,6 +1029,19 @@ document.addEventListener('click', function(e){
     if(it) updateOutPreview(it);
     return;
   }
+  if(act === 'pickAddUnit'){
+    var auEl = document.getElementById('addUnit'); if(!auEl) return;
+    auEl.value = el.dataset.unit || '';
+    syncUnitChips('addUnitChips', 'addUnit');
+    updateAddPreview();
+    return;
+  }
+  if(act === 'pickEditUnit'){
+    var euEl = document.getElementById('eUnit'); if(!euEl) return;
+    euEl.value = el.dataset.unit || '';
+    syncUnitChips('editUnitChips', 'eUnit');
+    return;
+  }
   if(act === 'pickAddCat'){
     var nc = el.dataset.cat; if(state.settings.categories.indexOf(nc) < 0) return;
     var prevCat = currentAdd.category;
@@ -1007,6 +1051,7 @@ document.addEventListener('click', function(e){
     var prevMin = state.settings.defaultMins[prevCat] !== undefined ? String(state.settings.defaultMins[prevCat]) : '';
     var nextMin = currentAdd.acct === '유형자산' ? '0' : (state.settings.defaultMins[nc] !== undefined ? String(state.settings.defaultMins[nc]) : '0');
     var uEl = document.getElementById('addUnit'); if(uEl && (uEl.value.trim() === '' || uEl.value.trim() === prevUnit)) uEl.value = nextUnit;
+    syncUnitChips('addUnitChips', 'addUnit');
     var mnEl = document.getElementById('addMin'); if(mnEl && (mnEl.value.trim() === '' || mnEl.value.trim() === prevMin)) mnEl.value = nextMin;
     updateAddPreview();
     return;
