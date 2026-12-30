@@ -329,7 +329,9 @@ class MockStockApi:
         accounting_type = str(payload.get('accountingType') or '자산').strip() or '자산'
         if accounting_type not in ACCOUNTING_TYPES:
             raise ApiFail('VALIDATION', '회계구분은 자산 · 비회계 · 유형자산 중 하나여야 해요.')
-        unit = str(payload.get('unit') or '').strip() or s['defaultUnits'].get(category, '개')
+        unit = str(payload.get('unit') or '').strip()
+        if not unit:
+            raise ApiFail('VALIDATION', '단위를 선택하거나 입력해 주세요.')
         dmin = 0 if accounting_type == '유형자산' else s['defaultMins'].get(category, 0)
         min_stock = round_qty(parse_num(payload.get('minStock'), '적정재고', minimum=0, dflt=dmin) or 0)
         qty = round_qty(parse_num(payload.get('qty'), '초기 수량', minimum=0, dflt=0) or 0)

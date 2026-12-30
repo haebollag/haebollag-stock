@@ -238,6 +238,18 @@ h1,h2,h3,p{margin:0}
 .row2>*{flex:1}
 .state-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px}
 .state-dot.off{background:var(--muted)}
+/* 수량 오류 정정 (로스 제외) — 품목 수정 시트 안 접이식 영역 */
+.corr-box{border:1px solid var(--line);background:var(--surface2);border-radius:15px;margin-top:12px;overflow:hidden}
+.corr-box>summary{list-style:none;cursor:pointer;padding:12px 14px;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.corr-box>summary::-webkit-details-marker{display:none}
+.corr-box>summary::after{content:"▾";font-size:13px;color:var(--muted);transition:transform .15s}
+.corr-box[open]>summary::after{transform:rotate(180deg)}
+.corr-box[open]>summary{border-bottom:1px solid var(--line)}
+.corr-body{padding:2px 14px 14px}
+.corr-note{font-size:12.5px;color:var(--muted);line-height:1.55;margin:10px 0 2px}
+.corr-note b{color:var(--ink)}
+.corr-body .preview{margin:10px 0}
+.corr-body .field input{background:var(--surface)}
 
 /* toast */
 #toast{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:14px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:80;max-width:min(92vw,460px);text-align:center}
@@ -659,7 +671,7 @@ function monthlyHtml(){
       '<button type="button" class="btn primary block" data-act="copy4">엑셀용 4숫자 복사</button>' +
       '<button type="button" class="btn block" data-act="downloadCsv">전체 CSV 다운로드</button>' +
     '</div>' +
-    '<p class="defs">매입액 = 입고 수량 × 매입단가 (+ 초기 등록)<br>매출원가 = 판매 수량 × 매입단가 스냅샷 (위탁 정산 판매 포함)<br>로스 = 파손·실사 감소 수량 × 매입단가 스냅샷<br>기말재고 = 지금 재고(사무실 + 위탁) × 기준원가(없으면 평균 매입단가) — 회계구분 재고만<br>' +
+    '<p class="defs">매입액 = 입고 수량 × 매입단가 (+ 초기 등록)<br>매출원가 = 판매 수량 × 매입단가 스냅샷 (위탁 정산 판매 포함)<br>로스 = 파손·실사 감소 수량 × 매입단가 스냅샷 (수량 오류 정정 \'조정\'은 제외)<br>기말재고 = 지금 재고(사무실 + 위탁) × 기준원가(없으면 평균 매입단가) — 회계구분 재고만<br>' +
     '유형자산 장부가액(참고) = ' + fmtWon(s.fixedAssetBookValue) + ' (취득가액 ' + fmtWon(s.fixedAssetCost) + ' − 감가상각누계액 ' + fmtWon(s.fixedAssetAccumDepr) + ' · ' + s.fixedAssetCount + '종)<br>' +
     '기간 내 이력 ' + m.rows.length + '건 · 매출 ' + fmtWon(m.sales) + '</p>';
   return h;
@@ -866,9 +878,19 @@ function openEdit(id){
     '</div>' +
     '<label class="field"><span>메모</span><input id="eNote" type="text" value="' + esc(it.note || '') + '" placeholder="예: 비회계(기초이월)"></label>' +
     '<div id="editAssetWrap" style="' + assetDisplay + '">' + assetFieldsHtml('edit') + '</div>' +
-    '<p class="sheet-note" style="margin:2px 2px 0">수량·평균단가는 입고·출고·실사로만 바뀌어요. 바뀐 항목만 이력에 남아요.</p>' +
+    '<p class="sheet-note" style="margin:2px 2px 0">수량·평균단가는 입고·출고·실사·수량 오류 정정으로만 바뀌어요. 바뀐 항목만 이력에 남아요.</p>' +
     '<div style="height:10px"></div>' +
     '<button type="button" class="btn primary block" data-act="submitEdit" data-id="' + esc(it.id) + '">변경 저장</button>' +
+    '<details class="corr-box" id="qtyCorrBox">' +
+      '<summary>수량 오류 정정 (로스 제외)</summary>' +
+      '<div class="corr-body">' +
+        '<p class="corr-note">초기 수량 입력 오류처럼 <b>수량을 잘못 적어 둔 것</b>을 바로잡는 기능이에요. 실사·파손과 달리 <b>월말 정산의 로스에 잡히지 않아요</b> — 이력에 <b>\'조정\'</b>으로 남아요.</p>' +
+        '<label class="field"><span>올바른 사무실 수량 * (0 이상 정수)</span><input id="cQty" type="number" inputmode="numeric" min="0" step="1" placeholder="예: 45"></label>' +
+        '<label class="field"><span>정정 사유 *</span><input id="cReason" type="text" autocomplete="off" placeholder="예: 초기수량 오입력 456→45"></label>' +
+        '<div class="preview" id="corrPrev">올바른 사무실 수량을 입력하면 차이와 로스 제외 여부를 미리 보여드려요.</div>' +
+        '<button type="button" class="btn block" data-act="submitCorrect" data-id="' + esc(it.id) + '">수량 오류 정정 저장</button>' +
+      '</div>' +
+    '</details>' +
     (totalQty(it) === 0 ? '<div style="height:8px"></div><button type="button" class="btn danger block" data-act="submitArchive" data-id="' + esc(it.id) + '">품목 보관 (목록에서 숨기기)</button>' : '') +
     '<p class="sheet-note" style="margin-top:8px">보관은 재고(사무실+위탁)가 0일 때만 돼요. 지금 재고 ' + fmt(totalQty(it)) + esc(it.unit) + '</p>'
   );
@@ -879,6 +901,18 @@ function openEdit(id){
   bindAssetInputs('edit');
   var euInp = document.getElementById('eUnit'); if(euInp) euInp.addEventListener('input', function(){ syncUnitChips('editUnitChips', 'eUnit'); });
   syncUnitChips('editUnitChips', 'eUnit');
+  var cqInp = document.getElementById('cQty'); if(cqInp) cqInp.addEventListener('input', function(){ updateCorrPreview(it); });
+}
+/* 수량 오류 정정 미리보기 — 차이와 로스 제외(조정 이력) 안내 */
+function updateCorrPreview(it){
+  var prev = document.getElementById('corrPrev'); if(!prev) return;
+  var raw = readRaw('cQty').trim();
+  if(raw === ''){ prev.innerHTML = '올바른 사무실 수량을 입력하면 차이와 로스 제외 여부를 미리 보여드려요.'; return; }
+  if(!/^\d+$/.test(raw)){ prev.innerHTML = '<b style="color:var(--bad)">올바른 사무실 수량은 0 이상 정수로 입력해 주세요.</b>'; return; }
+  var v = parseInt(raw, 10);
+  var diff = v - Number(it.qty);
+  if(diff === 0){ prev.innerHTML = '차이 없음 — 지금 사무실 수량(' + fmt(it.qty) + esc(it.unit) + ')과 같아요.'; return; }
+  prev.innerHTML = '사무실 ' + fmt(it.qty) + esc(it.unit) + ' → <b>' + fmt(v) + esc(it.unit) + '</b> · 차이 <b>' + signed(diff) + esc(it.unit) + '</b> → 로스 미포함(\'조정\' 이력으로 기록)';
 }
 
 /* ── 품목 추가 시트 ── */
@@ -887,12 +921,12 @@ function updateAddPreview(){
   var cat = currentAdd.category, acct = currentAdd.acct;
   var defs = state.settings.defaultMins || {};
   var name = readVal('addName');
-  var unit = readVal('addUnit') || (state.settings.defaultUnits[cat] || '개');
+  var unit = readVal('addUnit');
   var mEl = document.getElementById('addMin'); var minStock = (mEl && mEl.value !== '') ? num(mEl.value) : (acct === '유형자산' ? 0 : (defs[cat] !== undefined ? defs[cat] : 0));
   var qEl = document.getElementById('addQty'); var qty = (qEl && qEl.value !== '') ? num(qEl.value) : 0;
   var pEl = document.getElementById('addPrice'); var price = (pEl && pEl.value !== '') ? num(pEl.value) : 0;
   var bEl = document.getElementById('addBase'); var base = (bEl && bEl.value !== '') ? num(bEl.value) : 0;
-  var line = '<b>' + esc(acctLabel(acct)) + '</b> · <b>' + esc(cat) + '</b>' + (name ? ' · <b>' + esc(name) + '</b>' : '') + ' · 단위 ' + esc(unit) + ' · 부족 기준 ' + fmt(minStock);
+  var line = '<b>' + esc(acctLabel(acct)) + '</b> · <b>' + esc(cat) + '</b>' + (name ? ' · <b>' + esc(name) + '</b>' : '') + ' · ' + (unit ? '단위 ' + esc(unit) : '<span style="color:var(--warn)">단위 미입력</span>') + ' · 부족 기준 ' + fmt(minStock);
   if(acct === '유형자산'){
     var cost = readNum('addAcqCost'), accum = readNum('addAccum');
     line += '<br>유형자산: 장부가액 <b>' + fmtWon(Math.max(0, cost - accum)) + '</b> (취득가액 ' + fmtWon(cost) + ' − 감가상각누계액 ' + fmtWon(accum) + ') — 재고금액 합계에서 제외돼요';
@@ -910,7 +944,6 @@ function openAddItem(){
   currentAdd.category = cats[0];
   currentAdd.acct = '자산';
   var cat = currentAdd.category;
-  var dUnit = state.settings.defaultUnits[cat] || '개';
   var dMin = state.settings.defaultMins[cat] !== undefined ? state.settings.defaultMins[cat] : 5;
   openSheet(
     sheetHead('품목 추가') +
@@ -919,10 +952,10 @@ function openAddItem(){
     '<div class="field"><span>카테고리</span><div class="chips" style="margin-top:0" role="radiogroup" aria-label="카테고리">' + catChipsHtml('pickAddCat', cat) + '</div></div>' +
     '<label class="field"><span>품목명 *</span><input id="addName" type="text" autocomplete="off" placeholder="예: 뾱뾱이 탐험대"></label>' +
     '<div class="row2">' +
-      '<label class="field"><span>단위</span><input id="addUnit" type="text" autocomplete="off" value="' + esc(dUnit) + '"></label>' +
+      '<label class="field"><span>단위</span><input id="addUnit" type="text" autocomplete="off" value="" placeholder="직접 입력 또는 아래 칩 선택"></label>' +
       '<label class="field"><span>부족 기준(적정재고)</span><input id="addMin" type="number" inputmode="decimal" min="0" step="any" value="' + esc(dMin) + '"></label>' +
     '</div>' +
-    '<div class="chips unit-chips" id="addUnitChips" role="group" aria-label="단위 원터치 선택">' + unitChipsHtml('pickAddUnit', dUnit) + '</div>' +
+    '<div class="chips unit-chips" id="addUnitChips" role="group" aria-label="단위 원터치 선택">' + unitChipsHtml('pickAddUnit', '') + '</div>' +
     '<div class="row2">' +
       '<label class="field"><span>초기 수량</span><input id="addQty" type="number" inputmode="decimal" min="0" step="any" value="0"></label>' +
       '<label class="field"><span>매입 단가 (원)</span><input id="addPrice" type="number" inputmode="decimal" min="0" step="any" value="0"></label>' +
@@ -1047,11 +1080,9 @@ document.addEventListener('click', function(e){
     var prevCat = currentAdd.category;
     currentAdd.category = nc;
     document.querySelectorAll('.sheet .chip[data-act="pickAddCat"]').forEach(function(c){ var on = c.dataset.cat === nc; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true':'false'); });
-    var prevUnit = state.settings.defaultUnits[prevCat] || '', nextUnit = state.settings.defaultUnits[nc] || '개';
     var prevMin = state.settings.defaultMins[prevCat] !== undefined ? String(state.settings.defaultMins[prevCat]) : '';
     var nextMin = currentAdd.acct === '유형자산' ? '0' : (state.settings.defaultMins[nc] !== undefined ? String(state.settings.defaultMins[nc]) : '0');
-    var uEl = document.getElementById('addUnit'); if(uEl && (uEl.value.trim() === '' || uEl.value.trim() === prevUnit)) uEl.value = nextUnit;
-    syncUnitChips('addUnitChips', 'addUnit');
+    /* 단위는 카테고리를 바꿔도 자동으로 채우지 않는다 (빈칸은 빈칸 그대로 · 사용자가 친 값은 유지) */
     var mnEl = document.getElementById('addMin'); if(mnEl && (mnEl.value.trim() === '' || mnEl.value.trim() === prevMin)) mnEl.value = nextMin;
     updateAddPreview();
     return;
@@ -1152,6 +1183,28 @@ document.addEventListener('click', function(e){
     });
     return;
   }
+  if(act === 'submitCorrect'){
+    var itco = findItem(id); if(!itco) return;
+    var rawC = readRaw('cQty').trim();
+    if(rawC === ''){ toast('올바른 사무실 수량을 입력해 주세요'); var cqEl = document.getElementById('cQty'); if(cqEl) cqEl.focus(); return; }
+    if(!/^\d+$/.test(rawC)){ toast('올바른 사무실 수량은 0 이상 정수로 입력해 주세요'); return; }
+    var newQty = parseInt(rawC, 10);
+    if(newQty === Number(itco.qty)){ toast('현재 사무실 수량과 같아요 — 바뀐 내용이 없어요'); return; }
+    var reasonC = readVal('cReason');
+    if(!reasonC){ toast('정정 사유를 입력해 주세요'); var crEl = document.getElementById('cReason'); if(crEl) crEl.focus(); return; }
+    busyRun(el, '정정 저장 중…', function(){
+      return api('adjustStock', { itemId: itco.id, mode: 'set', remaining: newQty, reason: reasonC, date: state.today || todayStr() }).then(function(){
+        return loadAll().then(function(){
+          closeSheet();
+          toast('수량 오류 정정 완료 · 로스 미포함(조정) 이력으로 기록');
+          /* 0으로 정정했으면 바로 품목 보관을 할 수 있게 수정 시트를 다시 열어 준다 */
+          if(newQty === 0 && Number(itco.consign || 0) === 0){ openEdit(itco.id); }
+          return null;
+        });
+      });
+    });
+    return;
+  }
   if(act === 'submitArchive'){
     var ita = findItem(id); if(!ita) return;
     if(totalQty(ita) > 0){ toast('재고가 ' + fmt(totalQty(ita)) + ita.unit + ' 남아 있어 보관할 수 없어요'); return; }
@@ -1181,7 +1234,8 @@ document.addEventListener('click', function(e){
     var dup = state.items.some(function(x){ return String(x.name || '').trim().toLowerCase() === anName.toLowerCase(); });
     if(dup){ toast('이미 같은 이름의 품목이 있어요: ' + anName); return; }
     var anCat = currentAdd.category, anAcct = currentAdd.acct;
-    var anUnit = readVal('addUnit') || (state.settings.defaultUnits[anCat] || '개');
+    var anUnit = readVal('addUnit');
+    if(!anUnit){ toast('단위를 선택하거나 입력해 주세요'); var anUnitEl = document.getElementById('addUnit'); if(anUnitEl) anUnitEl.focus(); return; }
     var anMinEl = document.getElementById('addMin');
     var defMinAdd = state.settings.defaultMins[anCat] !== undefined ? state.settings.defaultMins[anCat] : 0;
     var anMin = (anMinEl && anMinEl.value !== '') ? num(anMinEl.value) : (anAcct === '유형자산' ? 0 : defMinAdd);
