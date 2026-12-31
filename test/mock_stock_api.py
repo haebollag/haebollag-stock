@@ -87,7 +87,7 @@ class MockStockApi:
         self.network_down = False
         self.force_status = None  # (http_status, dict) — 강제 응답
         self.settings = {
-            'categories': ['완제품', '원자재'],
+            'categories': ['완제품', '원자재', '사무', '행사', '기타'],
             'units': ['개', '롤', '박스', '세트'],
             'defaultUnits': {'완제품': '개', '원자재': '롤'},
             'defaultMins': {'완제품': 5, '원자재': 2},
@@ -271,7 +271,7 @@ class MockStockApi:
         return {
             'user': {'email': email, 'name': name, 'isAdmin': email in ('admin@haebollag.com', 'himiki@haebollag.com')},
             'settings': self._public_settings(), 'mode': 'PROD', 'serverTime': f'{self.today}T00:00:00.000Z',
-            'today': self.today, 'version': '0.4-2026-12-30',
+            'today': self.today, 'version': '0.5-2026-12-31',
         }
 
     def list_items(self, payload):
@@ -287,7 +287,7 @@ class MockStockApi:
         s = self._summary()
         out = {
             'mode': 'PROD', 'serverTime': f'{self.today}T00:00:00.000Z', 'today': self.today,
-            'items': [self.public_item(it) for it in lst], 'version': '0.4-2026-12-30',
+            'items': [self.public_item(it) for it in lst], 'version': '0.5-2026-12-31',
         }
         out.update(s)
         out['totalStockValue'] = s['inventoryValue']
@@ -377,7 +377,7 @@ class MockStockApi:
                 nxt['name'] = name
         if 'category' in payload and payload['category'] is not None:
             c = str(payload['category']).strip()
-            if c not in self.settings['categories']:
+            if c != it['category'] and c not in self.settings['categories']:
                 raise ApiFail('VALIDATION', '카테고리는 ' + ' · '.join(self.settings['categories']) + ' 중 하나여야 해요.')
             if c != it['category']:
                 changes.append(f"카테고리 {it['category']}→{c}")
@@ -585,7 +585,7 @@ class MockStockApi:
             if self.email.lower() not in ALLOWED:
                 raise ApiFail('FORBIDDEN', f'이 계정은 해볼락 재고를 쓸 수 없어요: {self.email.lower()}')
             if action == 'settings':
-                return self._ok({'settings': self._public_settings(), 'mode': 'PROD', 'serverTime': f'{self.today}T00:00:00.000Z', 'version': '0.4-2026-12-30'})
+                return self._ok({'settings': self._public_settings(), 'mode': 'PROD', 'serverTime': f'{self.today}T00:00:00.000Z', 'version': '0.5-2026-12-31'})
             if action == 'listItems':
                 return self._ok(self.list_items(payload))
             if action == 'listLog':

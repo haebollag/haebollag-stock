@@ -115,7 +115,7 @@ print('== [0] 정적 파일 · 워커 보존 ==')
 t.ok('monday' not in html_src.lower(), 'index.html: monday 잔재 0')
 t.ok('API 토큰을 입력' not in html_src and 'tokenUrl' not in html_src and 'gateToken' not in html_src, 'index.html: 토큰 게이트 코드 제거')
 t.ok("fetch(API_URL" in html_src or "fetch(API_URL," in html_src, 'index.html: /api fetch 사용')
-t.ok('api.monday.com' not in sw_src and "haebollag-stock-v8" in sw_src and "haebollag-stock-v7" not in sw_src, 'sw.js: 캐시 v8 · monday 제거')
+t.ok('api.monday.com' not in sw_src and "haebollag-stock-v9" in sw_src and "haebollag-stock-v8" not in sw_src and "haebollag-stock-v7" not in sw_src, 'sw.js: 캐시 v9 · monday 제거')
 t.ok("/api" in sw_src and "url.pathname === '/api'" in sw_src, 'sw.js: /api 캐시 제외')
 t.ok("connect-src 'self'" in headers_src and 'monday' not in headers_src, "_headers: CSP connect-src 'self'")
 t.ok(worker_src.startswith(proxy_src), '_worker.js: cloudflare/proxy-function.js 소스 그대로 포함')
@@ -146,7 +146,16 @@ t.ok("api('listItems', { includeArchived: true })" in html_src and "it.status !=
 t.ok("api('restoreItem', { itemId: itrs.id })" in html_src and "window.confirm('‘' + itrs.name" in html_src, 'index.html: 복원 confirm → restoreItem 호출')
 t.ok("'입고','판매','위탁','행사','증정','파손','실사','조정','품목생성','품목수정','보관','복원']" in html_src and '.t-복원{' in html_src, 'index.html: 이력 HIST_TYPES·배지 스타일(라이트/다크)에 복원 추가')
 t.ok("state.items = allItems.filter(function(it){ return it.status !== 'archived'; });" in html_src and "state.archivedItems = allItems.filter(function(it){ return it.status === 'archived'; });" in html_src, 'index.html: 보관 품목은 state.archivedItems 로 분리')
-t.ok('function planRestoreItem_' in gas_src and "case 'restoreItem': return handleRestoreItem_(payload, ctx);" in gas_src and "if (lower_(it.status) === 'archived') continue;" in gas_src and "'보관', '복원']" in gas_src and "var APP_VERSION = '0.4-2026-12-30';" in gas_src, 'Code.gs: restoreItem · 보관 품목 중복 이름 제외 · 복원 세부유형 · 버전 0.4')
+# 카테고리 5종 · 카테고리 필터 · 플로팅 추가 버튼(FAB) (2026-12-31)
+t.ok("categories: ['완제품','원자재','사무','행사','기타']" in html_src and "value: '완제품,원자재,사무,행사,기타'" in gas_src, 'index.html·Code.gs 기본 카테고리 5종 (완제품·원자재·사무·행사·기타)')
+t.ok('class="cat-chips"' in html_src and 'data-act="switchCat"' in html_src and "aria-label=\"카테고리 필터\"" in html_src, 'index.html: 홈 카테고리 필터 칩 줄(cat-chips · switchCat)')
+t.ok('function filterCategories()' in html_src and 'function activeCatFilter()' in html_src, 'index.html: 카테고리 필터는 설정 + 기존 품목 카테고리 값(호환)을 함께 보여줌')
+t.ok('catChipsHtml(\'pickEditCat\', currentEdit.category, true)' in html_src and "if(ec !== currentEdit.category && state.settings.categories.indexOf(ec) < 0) return;" in html_src, 'index.html: 품목 수정은 예전 카테고리 값도 현재 선택으로 유지·호환')
+t.ok("if (category !== item.category && s.categories.indexOf(category) < 0) throw apiErr_('VALIDATION'" in gas_src, 'Code.gs: updateItem 은 현재 카테고리 값을 그대로 두면 목록 밖 예전 값도 허용')
+t.ok('id="fabAdd"' in html_src and 'class="fab"' in html_src and "function fabHtml()" in html_src, 'index.html: 플로팅 품목 추가 버튼(FAB · fabAdd)')
+t.ok('.fab{position:fixed' in html_src and 'bottom:calc(70px + env(safe-area-inset-bottom, 0px))' in html_src and 'body.no-scroll .fab{display:none}' in html_src, 'index.html: FAB 고정 위치 · 홈바 safe-area 여백 · 시트 열림 시 숨김')
+t.ok('padding:14px 14px calc(156px + env(safe-area-inset-bottom, 0px))' in html_src, 'index.html: 하단 목록이 FAB 에 가리지 않도록 main 하단 padding 확보')
+t.ok('function planRestoreItem_' in gas_src and "case 'restoreItem': return handleRestoreItem_(payload, ctx);" in gas_src and "if (lower_(it.status) === 'archived') continue;" in gas_src and "'보관', '복원']" in gas_src and "var APP_VERSION = '0.5-2026-12-31';" in gas_src, 'Code.gs: restoreItem · 보관 품목 중복 이름 제외 · 복원 세부유형 · 버전 0.5')
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(headless=True)
@@ -849,6 +858,188 @@ with sync_playwright() as pw:
     t.ok(sw6 <= iw6, f'320px 보관함: 가로 넘침 0 ({sw6} <= {iw6})')
     t.ok(len(errs6) == 0 and len(cerrs6) == 0, 'S18 콘솔/페이지 오류 0 ' + str(cerrs6[:3]) + str(errs6[:3]))
     ctx6.close()
+
+    # ── S19. 카테고리 5종 · 카테고리 필터 · 플로팅 추가 버튼(FAB) ──
+    print('== [19] 카테고리 5종 · 카테고리 필터 · 플로팅 추가 버튼(FAB) ==')
+    mock7 = MockStockApi(email='himiki@haebollag.com', today=TODAY)
+    seeds = [
+        ('뾱뾱이 탐험대', '완제품', '개', 10, 1000, '자산'),
+        ('마이산이 아니야', '완제품', '개', 3, 2000, '자산'),
+        ('PLA 필라멘트', '원자재', 'g', 500, 10, '자산'),
+        ('복사용지 A4', '사무', '박스', 4, 5000, '비회계'),
+        ('볼펜', '사무', '개', 20, 500, '비회계'),
+        ('행사용 현수막', '행사', '장', 2, 15000, '비회계'),
+        ('행사 명찰', '행사', '개', 100, 200, '비회계'),
+        ('공구 세트', '기타', '세트', 1, 30000, '유형자산'),
+        ('예전 분류 품목', '완제품', '개', 1, 1000, '자산'),
+    ]
+    ok7 = True
+    for nm, cat, unit, q, avg, acct in seeds:
+        payload7 = {'name': nm, 'category': cat, 'unit': unit, 'qty': q, 'avg': avg, 'accountingType': acct}
+        if acct == '유형자산':
+            payload7.update({'acquiredDate': '2026-01-10', 'acquisitionCost': 300000, 'usefulLife': '5년', 'accumDepr': 0})
+        st7, _ = mock7.handle({'action': 'createItem', 'payload': payload7})
+        ok7 = ok7 and st7 == 200
+    # 기존 품목 호환: 목록 밖(예전) 카테고리 값을 가진 품목 1종을 모의 데이터에 직접 넣는다
+    for it7 in mock7.items:
+        if it7['name'] == '예전 분류 품목':
+            it7['category'] = '굿즈'
+    t.ok(ok7 and len(mock7.items) == 9, 'S19 모의 데이터 준비 (카테고리 5종 + 예전 카테고리 1종)')
+    ctx7 = browser.new_context(viewport={'width': 390, 'height': 844}, color_scheme='light')
+    p7 = ctx7.new_page()
+    errs7, cerrs7 = [], []
+    p7.on('pageerror', lambda e: errs7.append(str(e)))
+    p7.on('console', lambda m: cerrs7.append(m.text) if m.type == 'error' else None)
+    p7.route('**/api', make_route(mock7, {'abort': False}))
+    p7.goto(BASE + '/', wait_until='domcontentloaded')
+    wait_loaded(p7)
+
+    # 카테고리 필터 칩: 전체 + 5종 + 예전 카테고리 값
+    cat_labels = [x.split()[0] for x in p7.locator('.cat-chips .chip').all_inner_texts()]
+    t.ok(cat_labels == ['전체', '완제품', '원자재', '사무', '행사', '기타', '굿즈'], '카테고리 필터 칩: 전체·완제품·원자재·사무·행사·기타·(예전 값 굿즈) ' + str(cat_labels))
+    t.ok(p7.locator('.cat-chips .chip[data-act="switchCat"].on').inner_text().strip().startswith('전체'), '카테고리 필터 기본 선택: 전체')
+    t.ok(p7.locator('.acct-chips .chip').count() == 4, '회계구분 필터 칩 4개 그대로 유지 (카테고리 필터와 분리)')
+    cat_counts = {x.split()[0]: x.split()[1] for x in p7.locator('.cat-chips .chip').all_inner_texts()}
+    t.ok(cat_counts.get('완제품') == '2' and cat_counts.get('사무') == '2' and cat_counts.get('행사') == '2' and cat_counts.get('기타') == '1' and cat_counts.get('굿즈') == '1' and cat_counts.get('전체') == '9',
+         '카테고리 필터 칩 카운트 (완제품2·사무2·행사2·기타1·굿즈1·전체9): ' + str(cat_counts))
+    ov7 = p7.evaluate("""() => { const b = document.querySelector('.cat-chips'); const cs = [...b.querySelectorAll('.chip')]; const tops = [...new Set(cs.map(c => Math.round(c.getBoundingClientRect().top)))]; return {doc: document.documentElement.scrollWidth - window.innerWidth, rows: tops.length, scroll: b.scrollWidth - b.clientWidth, maxRight: Math.max(...cs.map(c => Math.round(c.getBoundingClientRect().right))), vw: window.innerWidth, h: Math.min(...cs.map(c => Math.round(c.getBoundingClientRect().height)))}; }""")
+    t.ok(ov7['doc'] <= 0, '390px 홈: 카테고리 칩 줄 포함 문서 가로 넘침 0 ' + str(ov7))
+    t.ok(ov7['rows'] <= 2 and ov7['scroll'] <= 0 and ov7['maxRight'] <= ov7['vw'] and ov7['h'] >= 30, '390px 카테고리 필터 칩: 줄바꿈으로 전부 보임(1~2줄 · 가로 넘침 0) · 터치 높이 ≥30px ' + str(ov7))
+    p7.screenshot(path=os.path.join(PREVIEW, 'local_12_categories_390x844.png'))
+
+    # 카테고리 필터 동작 (섞여 보이지 않게)
+    p7.click('.cat-chips .chip[data-act="switchCat"][data-cat="행사"]')
+    names7 = p7.locator('.card.item h3').all_inner_texts()
+    t.ok(sorted(names7) == ['행사 명찰', '행사용 현수막'], '카테고리 행사 필터 → 행사 품목 2종만: ' + str(names7))
+    t.ok(p7.locator('.cat-chips .chip[data-act="switchCat"][data-cat="행사"].on').count() == 1, '선택한 카테고리 칩 하이라이트')
+    p7.click('.cat-chips .chip[data-act="switchCat"][data-cat="사무"]')
+    names7 = p7.locator('.card.item h3').all_inner_texts()
+    t.ok(sorted(names7) == ['복사용지 A4', '볼펜'], '카테고리 사무 필터 → 사무 품목 2종만: ' + str(names7))
+    # 회계구분 + 카테고리 조합 필터
+    p7.click('.acct-chips .chip[data-act="switchAcct"][data-acct="비회계"]')
+    names7 = p7.locator('.card.item h3').all_inner_texts()
+    t.ok(sorted(names7) == ['복사용지 A4', '볼펜'], '사무 + 비회계 조합 → 두 품목 모두 비회계')
+    p7.click('.cat-chips .chip[data-act="switchCat"][data-cat="행사"]')
+    names7 = p7.locator('.card.item h3').all_inner_texts()
+    t.ok(sorted(names7) == ['행사 명찰', '행사용 현수막'], '행사 + 비회계 조합 → 행사 비회계 2종: ' + str(names7))
+    p7.click('.acct-chips .chip[data-act="switchAcct"][data-acct="자산"]')
+    emp7 = p7.inner_text('#emptyFilter') if p7.locator('#emptyFilter').count() else ''
+    t.ok(emp7.strip() == '‘재고’ 회계구분 · ‘행사’ 카테고리의 품목이 없어요.', '조합 필터 빈 안내: ' + emp7)
+    p7.click('.cat-chips .chip[data-act="switchCat"][data-cat="전체"]')
+    p7.click('.acct-chips .chip[data-act="switchAcct"][data-acct="전체"]')
+    t.ok(p7.locator('.card.item').count() == 9, '필터 전체로 복귀 → 9종 모두 표시')
+    # 카테고리별 카운트는 회계구분 필터에 맞춰 갱신
+    p7.click('.acct-chips .chip[data-act="switchAcct"][data-acct="비회계"]')
+    cc7 = {x.split()[0]: x.split()[1] for x in p7.locator('.cat-chips .chip').all_inner_texts()}
+    t.ok(cc7.get('사무') == '2' and cc7.get('행사') == '2' and cc7.get('완제품') == '0' and cc7.get('전체') == '4', '비회계 필터 시 카테고리 카운트 갱신 (사무2·행사2·완제품0·전체4): ' + str(cc7))
+    p7.click('.acct-chips .chip[data-act="switchAcct"][data-acct="전체"]')
+
+    # 품목 추가 시트: 카테고리 칩 5종 · 새 카테고리로 등록
+    p7.click('#fabAdd')
+    p7.wait_for_selector('.sheet', timeout=5000)
+    addcats = [x.strip() for x in p7.locator('.sheet .chip[data-act="pickAddCat"]').all_inner_texts()]
+    t.ok(addcats == ['완제품', '원자재', '사무', '행사', '기타'], '품목 추가 카테고리 칩 5종 순서: ' + str(addcats))
+    p7.wait_for_timeout(500)
+    p7.screenshot(path=os.path.join(PREVIEW, 'local_13_add_item_categories_390x844.png'))
+    p7.click('.sheet .chip[data-act="pickAddCat"][data-cat="사무"]')
+    t.ok(p7.input_value('#addMin') == '0', '새 카테고리 사무 선택 → 부족 기준 기본 0 (정의 없음)')
+    p7.fill('#addName', '스테이플러')
+    p7.click('#addUnitChips .chip[data-unit="개"]')
+    p7.fill('#addQty', '5')
+    p7.fill('#addPrice', '3000')
+    submit_and_wait(p7, 'submitAddItem')
+    req7 = last_req(mock7, 'createItem')
+    t.ok(req7 is not None and req7.get('name') == '스테이플러' and req7.get('category') == '사무' and req7.get('minStock') == 0, '새 카테고리 사무로 품목 추가 createItem payload ' + str(req7))
+    t.ok(card_text(p7, '스테이플러') is not None and '사무' in card_text(p7, '스테이플러'), '추가한 사무 품목 카드 표시')
+
+    # 품목 수정: 예전 카테고리(굿즈) 품목 호환
+    p7.click('.cat-chips .chip[data-act="switchCat"][data-cat="굿즈"]')
+    leg_id = [it['id'] for it in mock7.items if it['name'] == '예전 분류 품목'][0]
+    p7.click(f'[data-act="openEdit"][data-id="{leg_id}"]')
+    p7.wait_for_selector('.sheet', timeout=5000)
+    editcats = [x.strip() for x in p7.locator('.sheet .chip[data-act="pickEditCat"]').all_inner_texts()]
+    t.ok(editcats == ['완제품', '원자재', '사무', '행사', '기타', '굿즈'], '품목 수정: 5종 + 지금 품목의 예전 카테고리 값 표시 ' + str(editcats))
+    t.ok(p7.locator('.sheet .chip[data-act="pickEditCat"].on').inner_text().strip() == '굿즈', '품목 수정: 예전 카테고리 값이 현재 선택으로 표시')
+    p7.fill('#eNote', '메모만 수정')
+    submit_and_wait(p7, 'submitEdit')
+    req7e = last_req(mock7, 'updateItem')
+    t.ok(req7e is not None and req7e.get('category') == '굿즈' and req7e.get('note') == '메모만 수정' and mock7.items[[i for i, it in enumerate(mock7.items) if it['id'] == leg_id][0]]['category'] == '굿즈',
+         '수정 저장: 예전 카테고리 값 그대로 유지한 채 저장 성공 ' + str(req7e)[:160])
+    t.ok(p7.locator('.sheet').count() == 0 and card_text(p7, '예전 분류 품목') is not None, '수정 후 시트 닫힘 · 굿즈 필터 목록에 그대로 표시')
+    # 예전 카테고리 → 5종 중 하나로 변경
+    p7.click(f'[data-act="openEdit"][data-id="{leg_id}"]')
+    p7.wait_for_selector('.sheet', timeout=5000)
+    p7.click('.sheet .chip[data-act="pickEditCat"][data-cat="기타"]')
+    submit_and_wait(p7, 'submitEdit')
+    req7e2 = last_req(mock7, 'updateItem')
+    t.ok(req7e2 is not None and req7e2.get('category') == '기타', '예전 카테고리 → 기타로 변경 저장 ' + str(req7e2)[:120])
+    # 이제 굿즈 필터에는 없고 기타 필터에 있음
+    t.ok(p7.locator('.cat-chips .chip[data-act="switchCat"][data-cat="굿즈"]').count() == 0, '예전 카테고리 값이 사라지면 필터 칩에서도 사라짐')
+    p7.click('.cat-chips .chip[data-act="switchCat"][data-cat="전체"]')
+    t.ok(p7.locator('.card.item').count() == 10, '전체 필터 복귀 → 10종 표시')
+
+    # FAB: 홈에서 항상 보이고, 스크롤 끝에서도 탭 한 번으로 품목 추가 시트
+    t.ok(p7.locator('#fabAdd').is_visible() and p7.locator('#fabAdd').inner_text().strip() == '+', 'FAB 홈에서 표시 · + 기호')
+    t.ok(p7.get_attribute('#fabAdd', 'data-act') == 'openAddItem' and p7.get_attribute('#fabAdd', 'aria-label') == '품목 추가', 'FAB 접근성 라벨 · openAddItem 동작')
+    geo0 = p7.evaluate("""() => { const f = document.getElementById('fabAdd').getBoundingClientRect(); const t = document.querySelector('.tabbar').getBoundingClientRect(); return {position: getComputedStyle(document.getElementById('fabAdd')).position, fabBottom: Math.round(f.bottom), fabRight: Math.round(f.right), tabTop: Math.round(t.top), vw: window.innerWidth, vh: window.innerHeight, w: Math.round(f.width), h: Math.round(f.height)}; }""")
+    t.ok(geo0['position'] == 'fixed' and geo0['fabBottom'] <= geo0['tabTop'] and geo0['w'] >= 48 and geo0['h'] >= 48 and geo0['vw'] - geo0['fabRight'] >= 8,
+         'FAB 고정 위치: 탭바 위 · 우측 여백 · 터치 크기 ≥48px ' + str(geo0))
+    p7.evaluate("() => window.scrollTo(0, document.documentElement.scrollHeight)")
+    p7.wait_for_timeout(200)
+    scrolled7 = p7.evaluate("""() => { const f = document.getElementById('fabAdd').getBoundingClientRect(); const cards = [...document.querySelectorAll('.card.item')]; const last = cards[cards.length - 1].getBoundingClientRect(); return {scrollY: window.scrollY, maxScroll: document.documentElement.scrollHeight - window.innerHeight, fabTop: Math.round(f.top), fabBottom: Math.round(f.bottom), lastBottom: Math.round(last.bottom), vh: window.innerHeight, visible: f.top >= 0 && f.bottom <= window.innerHeight}; }""")
+    t.ok(scrolled7['scrollY'] > 200 and scrolled7['visible'], '스크롤 내린 상태에서도 FAB 뷰포트 안에 보임 ' + str(scrolled7))
+    t.ok(scrolled7['lastBottom'] <= scrolled7['fabTop'], '맨 아래 마지막 카드가 FAB 에 가리지 않음 (카드 하단 ≤ FAB 상단) ' + str(scrolled7))
+    p7.screenshot(path=os.path.join(PREVIEW, 'local_14_fab_scrolled_390x844.png'))
+    p7.click('#fabAdd')
+    p7.wait_for_selector('.sheet', timeout=5000)
+    t.ok(p7.locator('#addName').is_visible() and '품목 추가' in p7.inner_text('.sheet-head'), '스크롤 내린 상태에서 FAB 탭 → 품목 추가 시트 열림')
+    t.ok(not p7.locator('#fabAdd').is_visible(), '품목 추가 시트 열림 중 FAB 숨김(no-scroll)')
+    p7.click('.sheet [data-act="closeSheet"]')
+    p7.wait_for_timeout(100)
+    t.ok(p7.locator('#fabAdd').is_visible(), '시트 닫으면 FAB 다시 표시')
+    # 다른 폼(수정) 열림 중에도 FAB 숨김
+    first_id7 = p7.locator('.card.item [data-act="openEdit"]').first.get_attribute('data-id')
+    p7.click(f'[data-act="openEdit"][data-id="{first_id7}"]')
+    p7.wait_for_selector('.sheet', timeout=5000)
+    t.ok(not p7.locator('#fabAdd').is_visible(), '품목 수정 시트 열림 중 FAB 숨김')
+    p7.click('.sheet [data-act="closeSheet"]')
+    p7.wait_for_timeout(100)
+    # 보관함 열림 중에는 FAB 숨김 · 닫으면 다시 표시
+    p7.click('#archiveBtn')
+    p7.wait_for_selector('#archivePanel', timeout=5000)
+    t.ok(p7.locator('#fabAdd').count() == 0, '보관함 열림 중 FAB 숨김(미표시)')
+    p7.click('#archiveBtn')
+    p7.wait_for_selector('.card.item', timeout=5000)
+    t.ok(p7.locator('#fabAdd').is_visible(), '보관함 닫으면 FAB 다시 표시')
+    # 다른 탭에서는 FAB 없음 · 홈으로 오면 다시 표시
+    click_act(p7, 'switchView', data_view='history')
+    t.ok(p7.locator('#fabAdd').count() == 0, '이력 탭에서는 FAB 없음')
+    click_act(p7, 'switchView', data_view='home')
+    t.ok(p7.locator('#fabAdd').is_visible(), '홈 탭 복귀 → FAB 표시')
+    # 상단 + 품목 추가 버튼·보관함 버튼도 그대로 동작
+    t.ok(p7.locator('.addrow .add-item-btn').count() == 1 and p7.locator('.addrow #archiveBtn').count() == 1, '상단 보관함 · + 품목 추가 버튼 유지')
+    p7.click('.addrow .add-item-btn')
+    p7.wait_for_selector('.sheet', timeout=5000)
+    t.ok(p7.locator('#addName').is_visible(), '상단 + 품목 추가 버튼도 그대로 품목 추가 시트 열림')
+    p7.click('.sheet [data-act="closeSheet"]')
+    # 320px 좁은 화면
+    p7.set_viewport_size({'width': 320, 'height': 640})
+    p7.wait_for_timeout(150)
+    t.ok(p7.locator('#fabAdd').is_visible(), '320px: FAB 표시')
+    ov7b = p7.evaluate("""() => { const f = document.getElementById('fabAdd').getBoundingClientRect(); return {doc: document.documentElement.scrollWidth - window.innerWidth, right: Math.round(window.innerWidth - f.right)}; }""")
+    t.ok(ov7b['doc'] <= 0 and ov7b['right'] >= 8, '320px: 가로 넘침 0 · FAB 우측 여백 ' + str(ov7b))
+    # 다크모드에서도 FAB·카테고리 칩 표시
+    ctx7d = browser.new_context(viewport={'width': 390, 'height': 844}, color_scheme='dark')
+    p7d = ctx7d.new_page()
+    p7d.route('**/api', make_route(mock7, {'abort': False}))
+    p7d.goto(BASE + '/', wait_until='domcontentloaded')
+    wait_loaded(p7d)
+    t.ok(p7d.locator('#fabAdd').is_visible() and p7d.locator('.cat-chips .chip').count() >= 6, '다크모드: FAB·카테고리 칩 표시')
+    sw7d, iw7d = p7d.evaluate('() => [document.documentElement.scrollWidth, window.innerWidth]')
+    t.ok(sw7d <= iw7d, f'다크모드 390px 가로 넘침 0 ({sw7d} <= {iw7d})')
+    ctx7d.close()
+    t.ok(len(errs7) == 0 and len(cerrs7) == 0, 'S19 콘솔/페이지 오류 0 ' + str(cerrs7[:3]) + str(errs7[:3]))
+    ctx7.close()
 
     browser.close()
 

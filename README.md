@@ -13,6 +13,7 @@ https://stock.haebollag.com
 
 - **monday.com 토큰 게이트는 제거됐다.** 팀원은 Google 로그인(Access)만 하면 되고, API 토큰·보드 ID 가 없다.
 - 화면은 `POST /api { action, payload }` 만 호출한다 — `me` · `listItems` · `listLog` · `createItem` · `updateItem` · `stockIn` · `stockOut` · `adjustStock` · `archiveItem` · `restoreItem`
+- **카테고리 5종 · 카테고리 필터 · 플로팅 `+` 버튼(FAB)** — 카테고리는 `완제품·원자재·사무·행사·기타` 5종(설정 시트 `categories`, 2026-12-31 확정 · `장비`는 회계구분 `유형자산`과 겹쳐 제외). 홈에 회계구분 칩 아래 **카테고리 필터 칩 줄**(`전체` + 설정 카테고리 + 기존 품목이 쓰는 예전 값)이 있고 390px에서 줄바꿈으로 전부 보인다(회계구분 필터와 조합 가능 · 카운트는 현재 회계구분 필터 기준). 품목이 목록 밖 예전 카테고리 값을 쓰고 있어도 필터에 나타나고, `품목 수정` 은 그 값을 그대로 둔 채 저장할 수 있다(`updateItem` 은 현재 값을 유지하면 목록 검증을 건너뜀 · 다른 값으로 바꿀 때만 5종 중에서 고름). 홈 오른쪽 아래 **플로팅 `+` 버튼(`#fabAdd`)** 은 목록을 끝까지 내려도 항상 보이고(탭바 위 · `env(safe-area-inset-bottom)` 반영), 누르면 품목 추가 시트가 열린다. 시트 열림(`body.no-scroll`)·보관함 열림·다른 탭에서는 숨김. 하단 목록이 가리지 않도록 `main` 하단 padding 156px + safe-area. 상단 `보관함`·`+ 품목 추가` 버튼은 그대로 유지.
 - **보관함 보기·복원** — 홈 상단 `🗃️ 보관함 (N)` 알약 버튼 → `listItems { includeArchived: true }` 로 받아 활성/보관을 분리(`state.items` / `state.archivedItems`)해 **보관된 품목만** 카드로 보여 준다(품목명·카테고리·회계구분 재고/비회계/유형자산·단위·보관 일시·`복원 (목록으로 꺼내기)`). 보관 품목은 홈 목록·재고 합계·부족 알림에 섞이지 않는다. 복원은 `window.confirm` → `restoreItem { itemId }` → 이력에 `UPDATE / 복원` 배지, 성공 시 홈 목록·보관함 카운트 자동 갱신.
 - **중복 이름은 활성(active) 품목끼리만 차단** — 보관(archived) 품목은 `assertUniqueName_`(GAS)·`submitAddItem`(프런트) 중복 검사에서 빠지므로 보관된 품목과 같은 이름으로 바로 신규 등록할 수 있다. 보관 품목을 복원할 때 같은 이름의 활성 품목이 이미 있으면 `CONFLICT '같은 이름의 사용 중인 품목이 있어요. 이름을 바꾼 뒤 복원해 주세요.'` 로 막는다.
 - **수량 오류 정정(로스 제외)** — `품목 수정` 시트의 접이식 `수량 오류 정정 (로스 제외)` 영역: 올바른 사무실 수량(0 이상 정수) + 정정 사유(필수) → `adjustStock mode=set` → 이력에 **`조정`**(`ADJUST`)으로 차이·사유 기록, 월말 정산 **로스에서 제외**(로스 = 파손 + 실사 감소분만). 0으로 정정하면 수정 시트가 다시 열려 바로 `품목 보관` 가능.
@@ -30,10 +31,10 @@ https://stock.haebollag.com
 - `_worker.js` — Cloudflare Pages **Advanced Mode Worker** (루트). `cloudflare/proxy-function.js`(소스) + 진입점 래퍼.
 - `_routes.json` — `/api` · `/api/*` 만 Worker 로 보내고 나머지 정적 파일은 `env.ASSETS` 로 그대로 서빙.
 - `cloudflare/proxy-function.js` · `cloudflare/build_worker.py` — 프록시 소스와 `_worker.js` 재생성 스크립트(`python3 cloudflare/build_worker.py`).
-- `manifest.json`, `sw.js` — PWA(설치 가능). 서비스워커는 **네트워크 우선**, `/api`·비GET·타 origin 요청은 가로채지/캐시하지 않음 · 캐시 `haebollag-stock-v8`.
+- `manifest.json`, `sw.js` — PWA(설치 가능). 서비스워커는 **네트워크 우선**, `/api`·비GET·타 origin 요청은 가로채지/캐시하지 않음 · 캐시 `haebollag-stock-v9`.
 - `_headers` — CSP `connect-src 'self'`(monday 제거), nosniff, frame-ancestors none, index/sw no-cache.
 - `.github/workflows/deploy-cloudflare-pages.yml` — main push 시 dist(루트 `*.html`·`*.js`·`*.json`·`_headers` 복사 → `_worker.js`·`_routes.json` 포함) → `wrangler pages deploy --project-name=haebollag-stock`. `index.html`·`_headers` 가 없거나 내부 파일이 섞이면 배포 중단.
-- `test/test_verify.py` + `test/mock_stock_api.py` — 로컬 HTTP + 모의 `/api` + Playwright 검증 (274 PASS / 0 FAIL · `test/run.log`). GAS 순수 함수 스모크 `haebollag-stock-sheets/test/test_stock_gs_smoke.py` 301 PASS / 0 FAIL.
+- `test/test_verify.py` + `test/mock_stock_api.py` — 로컬 HTTP + 모의 `/api` + Playwright 검증 (328 PASS / 0 FAIL · `test/run.log`). GAS 순수 함수 스모크 `haebollag-stock-sheets/test/test_stock_gs_smoke.py` 309 PASS / 0 FAIL.
 - `preview/` — 로컬/라이브 스크린샷.
 
 ## 계산 규칙 (서버 = `haebollag-stock-sheets/gas/Code.gs`)
@@ -52,7 +53,7 @@ https://stock.haebollag.com
 ## 로컬 검증
 ```bash
 cd test && LD_LIBRARY_PATH=/workspace/.local/sysroot/usr/lib/x86_64-linux-gnu python3 test_verify.py
-# === RESULT: 274 PASS / 0 FAIL ===
+# === RESULT: 328 PASS / 0 FAIL ===
 ```
 
 ## 업무 포털 복귀 버튼

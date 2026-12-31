@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>해볼락 재고</title>
-<meta name="description" content="해볼락 재고 관리 — 완제품·원자재 입출고, 위탁 정산, 월말 정산">
+<meta name="description" content="해볼락 재고 관리 — 완제품·원자재·사무·행사·기타 품목 입출고, 위탁 정산, 월말 정산">
 <meta name="theme-color" content="#f6efe2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1c1712" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="./manifest.json">
@@ -38,7 +38,7 @@ body.no-scroll{overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 h1,h2,h3,p{margin:0}
-.main{width:100%;max-width:960px;margin:0 auto;padding:14px 14px 104px}
+.main{width:100%;max-width:960px;margin:0 auto;padding:14px 14px calc(156px + env(safe-area-inset-bottom, 0px))}
 .topbar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
 .topbar-in{max-width:960px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px}
 .tb-left{display:flex;align-items:center;gap:10px;min-width:0}
@@ -102,13 +102,20 @@ h1,h2,h3,p{margin:0}
 .seg-btn.on{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px rgba(90,60,30,.12)}
 .seg-btn .cnt{font-size:12px;font-weight:600;background:var(--chip);border-radius:999px;padding:1px 8px;color:var(--ink)}
 .seg-btn .lowdot{color:var(--bad);font-size:12px;font-weight:800}
-.acct-chips{display:flex;gap:5px;overflow-x:auto;padding:2px 2px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-.acct-chips::-webkit-scrollbar{display:none}
-.acct-chips .chip{flex:none;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 9px;font-size:12.5px;font-weight:700;color:var(--ink)}
-.acct-chips .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.acct-chips .chip .cnt{font-size:11px;font-weight:800;background:var(--chip);border-radius:999px;padding:0 5px;color:var(--ink)}
-.acct-chips .chip.on .cnt{background:rgba(255,255,255,.24);color:var(--accent-ink)}
+.acct-chips,.cat-chips{display:flex;gap:5px;overflow-x:auto;padding:2px 2px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.acct-chips::-webkit-scrollbar,.cat-chips::-webkit-scrollbar{display:none}
+.cat-chips{flex-wrap:wrap;overflow-x:visible;padding-top:0;margin-top:-6px}
+.acct-chips .chip,.cat-chips .chip{flex:none;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 9px;font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap}
+.acct-chips .chip.on,.cat-chips .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.acct-chips .chip .cnt,.cat-chips .chip .cnt{font-size:11px;font-weight:800;background:var(--chip);border-radius:999px;padding:0 5px;color:var(--ink)}
+.acct-chips .chip.on .cnt,.cat-chips .chip.on .cnt{background:rgba(255,255,255,.24);color:var(--accent-ink)}
 .acct-chips .lowdot{font-size:11px;font-weight:800;background:var(--bad-bg);color:var(--bad);border-radius:999px;padding:0 5px}
+/* 품목 추가 플로팅 버튼(FAB) — 홈 목록 스크롤 중에도 항상 보임 · 시트/보관함 열림·다른 탭에서는 숨김 */
+.fab{position:fixed;right:16px;bottom:calc(70px + env(safe-area-inset-bottom, 0px));z-index:30;width:56px;height:56px;padding:0;border:none;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:30px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(96,63,28,.34)}
+.fab:active{transform:scale(.95)}
+.fab:focus-visible{outline:3px solid var(--accent-2);outline-offset:2px}
+body.no-scroll .fab{display:none}
+@media (min-width:1000px){ .fab{right:calc(50% - 460px)} }
 /* 보관함 — 상단 요약(＋ 품목 추가 옆) 알약 버튼 · 보관된 품목 목록(홈 목록·합계와 분리) */
 .archive-btn{flex:none;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);border-radius:13px;padding:9px 12px;font-size:13px;font-weight:700;line-height:1.2;color:var(--ink);white-space:nowrap}
 .archive-btn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -331,7 +338,7 @@ function acctLabel(t){ return ACCT_LABELS[t] || t; }
 /* 단위 원터치 칩 — 탭하면 단위 입력칸에 바로 들어가고, 직접 입력도 그대로 된다. */
 var UNIT_PRESETS = ['개','박스','세트','장','롤','g'];
 var DEFAULT_SETTINGS = {
-  categories: ['완제품','원자재'],
+  categories: ['완제품','원자재','사무','행사','기타'],
   units: ['개','롤','박스','세트'],
   defaultUnits: { '완제품':'개', '원자재':'롤' },
   defaultMins: { '완제품':5, '원자재':2 },
@@ -374,7 +381,7 @@ var state = {
   user: null, settings: cloneSettings(DEFAULT_SETTINGS), mode: '', version: '', today: todayStr(),
   items: [], archivedItems: [], logs: [], summary: emptySummary(),
   loaded: false, loading: false, loadError: null, blocked: null,
-  view: 'home', acctFilter: '전체', histFilter: '전체', archiveOpen: false,
+  view: 'home', acctFilter: '전체', catFilter: '전체', histFilter: '전체', archiveOpen: false,
   period: { start: monthStartStr(), end: todayStr() },
   busy: false, lastLoadedAt: '', histLimit: 200
 };
@@ -558,6 +565,11 @@ function tabbarHtml(){
     return '<button type="button" class="' + (state.view===t[0]?'on':'') + '" data-act="switchView" data-view="' + t[0] + '"><span class="i">' + t[1] + '</span>' + t[2] + '</button>';
   }).join('') + '</nav>';
 }
+/* 품목 추가 플로팅 버튼 — 홈 목록에서만(보관함·다른 탭·시트 열림 상태에서는 숨김) */
+function fabHtml(){
+  if(!state.loaded || state.blocked || state.view !== 'home' || state.archiveOpen) return '';
+  return '<button type="button" class="fab" id="fabAdd" data-act="openAddItem" aria-label="품목 추가" title="품목 추가">+</button>';
+}
 function acctChipCount(label){
   var s = state.summary;
   if(label === '전체') return s.activeCount;
@@ -566,10 +578,25 @@ function acctChipCount(label){
   if(label === '유형자산') return s.fixedAssetCount;
   return 0;
 }
+/* 카테고리 필터·칩 목록 — 설정 categories 에 더해, 기존 품목이 쓰는 값(예전 카테고리)도 빠짐없이 보여 준다 */
+function filterCategories(){
+  var out = (state.settings.categories || []).slice();
+  [state.items, state.archivedItems].forEach(function(arr){
+    (arr || []).forEach(function(it){ var c = String(it.category == null ? '' : it.category).trim(); if(c && out.indexOf(c) < 0) out.push(c); });
+  });
+  return out;
+}
+function activeCatFilter(){
+  var f = state.catFilter || '전체';
+  if(f === '전체') return '전체';
+  return filterCategories().indexOf(f) >= 0 ? f : '전체';
+}
 function homeHtml(){
   var s = state.summary;
   var items = state.items;
-  var list = state.acctFilter === '전체' ? items : items.filter(function(it){ return acctOf(it) === state.acctFilter; });
+  var acctList = state.acctFilter === '전체' ? items : items.filter(function(it){ return acctOf(it) === state.acctFilter; });
+  var catF = activeCatFilter();
+  var list = catF === '전체' ? acctList : acctList.filter(function(it){ return String(it.category == null ? '' : it.category) === catF; });
   var lowF = list.filter(isLow).length;
   var h = '';
   h += '<section class="hero"><div class="hero-l">재고자산 · 사무실 + 위탁 (회계구분 재고)</div>' +
@@ -583,6 +610,11 @@ function homeHtml(){
     var cnt = acctChipCount(f);
     return '<button type="button" role="tab" aria-selected="' + (on?'true':'false') + '" class="chip' + (on?' on':'') + '" data-act="switchAcct" data-acct="' + f + '">' + esc(acctLabel(f)) + ' <span class="cnt">' + cnt + '</span>' + (on && lowF ? '<span class="lowdot">부족 ' + lowF + '</span>' : '') + '</button>';
   }).join('') + '</div>';
+  h += '<div class="cat-chips" role="tablist" aria-label="카테고리 필터">' + ['전체'].concat(filterCategories()).map(function(c){
+    var on = (c === catF);
+    var cnt = c === '전체' ? acctList.length : acctList.filter(function(it){ return String(it.category == null ? '' : it.category) === c; }).length;
+    return '<button type="button" role="tab" aria-selected="' + (on?'true':'false') + '" class="chip' + (on?' on':'') + '" data-act="switchCat" data-cat="' + esc(c) + '">' + esc(c) + ' <span class="cnt">' + cnt + '</span></button>';
+  }).join('') + '</div>';
 
   if(state.archiveOpen){ h += archiveHtml(); return h; }
 
@@ -593,7 +625,11 @@ function homeHtml(){
     return h;
   }
   if(!list.length){
-    h += '<div class="empty" id="emptyFilter">‘' + esc(acctLabel(state.acctFilter)) + '’ 회계구분의 품목이 없어요.</div>';
+    var emptyMsg;
+    if(catF === '전체') emptyMsg = '‘' + esc(acctLabel(state.acctFilter)) + '’ 회계구분의 품목이 없어요.';
+    else if(state.acctFilter === '전체') emptyMsg = '‘' + esc(catF) + '’ 카테고리의 품목이 없어요.';
+    else emptyMsg = '‘' + esc(acctLabel(state.acctFilter)) + '’ 회계구분 · ‘' + esc(catF) + '’ 카테고리의 품목이 없어요.';
+    h += '<div class="empty" id="emptyFilter">' + emptyMsg + '</div>';
     return h;
   }
   h += '<div class="cards">' + list.map(itemCardHtml).join('') + '</div>';
@@ -738,7 +774,7 @@ function mainHtml(){
 function render(){
   var app = document.getElementById('app');
   if(state.blocked){ app.innerHTML = blockedHtml(); return; }
-  app.innerHTML = headerHtml() + '<main class="main' + (state.loading ? ' loading' : '') + '">' + mainHtml() + '</main>' + tabbarHtml();
+  app.innerHTML = headerHtml() + '<main class="main' + (state.loading ? ' loading' : '') + '">' + mainHtml() + '</main>' + fabHtml() + tabbarHtml();
   var fs = document.getElementById('histFilter'); if(fs) fs.addEventListener('change', function(){ state.histFilter = fs.value; state.histLimit = 200; render(); });
   ['periodStart','periodEnd'].forEach(function(id){ var el = document.getElementById(id); if(el) el.addEventListener('change', function(){ if(id==='periodStart') state.period.start = el.value || state.period.start; else state.period.end = el.value || state.period.end; render(); }); });
 }
@@ -889,8 +925,11 @@ function syncUnitChips(boxId, inputId){
     chips[i].setAttribute('aria-pressed', on ? 'true' : 'false');
   }
 }
-function catChipsHtml(act, cur){
-  return state.settings.categories.map(function(c){
+function catChipsHtml(act, cur, keepLegacyCur){
+  var cats = (state.settings.categories || []).slice();
+  /* 기존 품목 호환: 지금 값이 목록 밖(예전 카테고리)이어도 선택 칩으로 보여 준다 */
+  if(keepLegacyCur && cur && cats.indexOf(cur) < 0) cats.push(cur);
+  return cats.map(function(c){
     var on = (c === cur);
     return '<button type="button" class="chip' + (on?' on':'') + '" data-act="' + act + '" data-cat="' + esc(c) + '" aria-pressed="' + on + '">' + esc(c) + '</button>';
   }).join('');
@@ -911,7 +950,7 @@ function openEdit(id){
     '<p class="sheet-item">' + esc(it.name) + '<small>' + esc(it.id) + ' · 사무실 ' + fmt(it.qty) + esc(it.unit) + ' · 위탁 ' + fmt(it.consign) + esc(it.unit) + '</small></p>' +
     '<label class="field"><span>품목명 *</span><input id="eName" type="text" autocomplete="off" value="' + esc(it.name) + '"></label>' +
     '<div class="field"><span>회계구분</span><div class="chips" style="margin-top:0" role="radiogroup" aria-label="회계구분">' + acctChipsHtml('pickEditAcct', currentEdit.acct) + '</div></div>' +
-    '<div class="field"><span>카테고리</span><div class="chips" style="margin-top:0" role="radiogroup" aria-label="카테고리">' + catChipsHtml('pickEditCat', currentEdit.category) + '</div></div>' +
+    '<div class="field"><span>카테고리</span><div class="chips" style="margin-top:0" role="radiogroup" aria-label="카테고리">' + catChipsHtml('pickEditCat', currentEdit.category, true) + '</div></div>' +
     '<div class="row2">' +
       '<label class="field"><span>단위</span><input id="eUnit" type="text" autocomplete="off" value="' + esc(it.unit) + '"></label>' +
       '<label class="field"><span>부족 기준(적정재고)</span><input id="eMin" type="number" inputmode="decimal" min="0" step="any" value="' + esc(it.minStock) + '"></label>' +
@@ -989,7 +1028,7 @@ function openAddItem(){
   currentAdd.category = cats[0];
   currentAdd.acct = '자산';
   var cat = currentAdd.category;
-  var dMin = state.settings.defaultMins[cat] !== undefined ? state.settings.defaultMins[cat] : 5;
+  var dMin = state.settings.defaultMins[cat] !== undefined ? state.settings.defaultMins[cat] : 0;
   openSheet(
     sheetHead('품목 추가') +
     '<p class="sheet-note" style="margin-bottom:6px">새 품목을 <b>재고원장</b>에 등록해요. 회계구분에 따라 재고금액 집계가 달라져요.</p>' +
@@ -1090,6 +1129,7 @@ document.addEventListener('click', function(e){
   if(act === 'closeSheet'){ closeSheet(); return; }
   if(act === 'switchView'){ state.view = el.dataset.view; if(state.view !== 'home') state.archiveOpen = false; render(); return; }
   if(act === 'switchAcct'){ state.acctFilter = el.dataset.acct; state.archiveOpen = false; state.histLimit = 200; render(); return; }
+  if(act === 'switchCat'){ state.catFilter = el.dataset.cat || '전체'; state.archiveOpen = false; state.histLimit = 200; render(); return; }
   if(act === 'toggleArchive'){ state.archiveOpen = !state.archiveOpen; render(); return; }
   if(act === 'moreHistory'){ state.histLimit += 200; render(); return; }
   if(act === 'openAddItem'){ if(state.loading) return; openAddItem(); return; }
@@ -1149,7 +1189,7 @@ document.addEventListener('click', function(e){
     return;
   }
   if(act === 'pickEditCat'){
-    var ec = el.dataset.cat; if(state.settings.categories.indexOf(ec) < 0) return;
+    var ec = el.dataset.cat; if(ec !== currentEdit.category && state.settings.categories.indexOf(ec) < 0) return;
     currentEdit.category = ec;
     document.querySelectorAll('.sheet .chip[data-act="pickEditCat"]').forEach(function(c){ var on = c.dataset.cat === ec; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true':'false'); });
     return;
