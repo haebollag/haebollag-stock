@@ -305,12 +305,57 @@ body.no-scroll .fab{display:none}
 .ig-never{flex:none; border:0; background:transparent; color:var(--muted); font-size:12.5px; font-weight:600; text-decoration:underline; text-underline-offset:2px; padding:10px 4px; cursor:pointer; font-family:inherit}
 .ig-ok{flex:1; min-height:48px; border:0; border-radius:13px; background:var(--accent); color:var(--accent-ink); font-size:15px; font-weight:700; cursor:pointer; font-family:inherit}
 .ig-x:focus-visible,.ig-never:focus-visible,.ig-ok:focus-visible{outline:none; box-shadow:0 0 0 3px rgba(224,138,82,.45)}
+
+/* 재고 출력 — 홈 상단 알약 버튼(보관함 · + 품목 추가 옆) + 출력 선택 바텀시트 */
+.addrow-actions{display:flex; align-items:center; gap:6px; flex:none}
+.export-btn{flex:none; display:inline-flex; align-items:center; gap:4px; border:1px solid var(--pill-bd); background:var(--surface); border-radius:13px; padding:9px 11px; font-size:13px; font-weight:700; line-height:1.2; color:var(--pill-ink); white-space:nowrap}
+.export-btn:active{transform:scale(.97)}
+.export-btn:focus-visible{outline:2px solid var(--accent); outline-offset:1px}
+@media (max-width:359px){
+  .addrow{gap:6px}
+  .addrow-actions{gap:4px}
+  .addrow .archive-btn{padding:8px 9px; font-size:12.5px}
+  .addrow .export-btn{padding:8px 9px; font-size:12.5px}
+  .addrow .add-item-btn{padding:8px 10px; font-size:13px}
+}
+.export-opts{display:grid; gap:10px; margin:12px 0 10px}
+.export-opt{display:flex; flex-direction:column; align-items:flex-start; gap:3px; width:100%; text-align:left; border:1px solid var(--pill-bd); background:var(--surface2); border-radius:16px; padding:14px 15px; color:var(--ink); min-height:64px}
+.export-opt b{display:block; font-size:16px; font-weight:800; letter-spacing:-.02em; line-height:1.3}
+.export-opt small{display:block; font-size:12.5px; color:var(--muted); line-height:1.5; font-weight:500; word-break:keep-all}
+.export-opt.primary{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+.export-opt.primary small{color:var(--accent-ink); opacity:.9}
+.export-opt:active{transform:scale(.985)}
+/* 인쇄용 DOM — 화면에서는 숨기고 print 미디어에서만 보인다 */
+#printArea{display:none}
+@media print{
+  @page{size:A4 landscape; margin:12mm}
+  html,body{background:#fff !important; color:#111 !important}
+  body>*:not(#printArea){display:none !important}
+  #printArea{display:block !important; color:#111; font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif; font-size:9.5pt; line-height:1.35}
+  #printArea .pa-head{display:flex; justify-content:space-between; align-items:flex-end; gap:12px; border-bottom:2px solid #111; padding-bottom:6px; margin-bottom:8px}
+  #printArea h1{font-size:17pt; margin:0; letter-spacing:-.01em; color:#111}
+  #printArea .pa-meta{font-size:8.5pt; color:#333; text-align:right; line-height:1.45}
+  #printArea .pa-summary{display:flex; flex-wrap:wrap; gap:4px 16px; font-size:9.5pt; margin:0 0 8px}
+  #printArea .pa-summary b{font-weight:800}
+  #printArea table.pa-table{width:100%; border-collapse:collapse}
+  #printArea .pa-table th,#printArea .pa-table td{border:0.6pt solid #8a8a8a; padding:3.5pt 5pt; vertical-align:middle; color:#111}
+  #printArea .pa-table thead{display:table-header-group}
+  #printArea .pa-table thead th{background:#efe9dd !important; color:#111; font-weight:800; font-size:8.5pt; text-align:center; white-space:nowrap; -webkit-print-color-adjust:exact; print-color-adjust:exact}
+  #printArea .pa-table tbody tr{break-inside:avoid; page-break-inside:avoid}
+  #printArea .pa-table td.num{text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums}
+  #printArea .pa-table td.c{text-align:center; white-space:nowrap}
+  #printArea .pa-table td.name{font-weight:700}
+  #printArea .pa-table tr.pa-total td{font-weight:800; background:#f4f0e7 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact}
+  #printArea .pa-note{font-size:8pt; color:#333; margin:6px 0 0; line-height:1.45}
+  #printArea .pa-foot{display:flex; justify-content:space-between; gap:12px; margin-top:10px; font-size:8pt; color:#333}
+}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div id="sheetRoot"></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="printArea" aria-hidden="true"></div>
 <div class="ig-backdrop" id="installGuide" hidden>
   <div class="ig-sheet" role="dialog" aria-modal="true" aria-labelledby="ig-title">
     <button type="button" class="ig-x" data-ig-close aria-label="닫기">✕</button>
@@ -550,6 +595,98 @@ function fourNumbersTsv(m){
   return ['매입액\t' + Math.round(m.purchase), '매출원가\t' + Math.round(m.cogs), '기말재고\t' + Math.round(m.ending), '로스\t' + Math.round(m.loss)].join('\n');
 }
 
+/* ───────── 현재 재고 현황표(인쇄/PDF) · 현재 재고 목록 CSV — 활성 품목(state.items) 전체 ───────── */
+function stockItemsSorted(){
+  var cats = state.settings.categories || [];
+  function ci(it){ var i = cats.indexOf(String(it.category == null ? '' : it.category)); return i < 0 ? 999 : i; }
+  return state.items.slice().sort(function(a, b){
+    var c = ci(a) - ci(b); if(c !== 0) return c;
+    var n = String(a.name || '').localeCompare(String(b.name || ''), 'ko'); if(n !== 0) return n;
+    return String(a.id || '').localeCompare(String(b.id || ''));
+  });
+}
+function stockQtyOf(it){ return { office: Number(it.qty) || 0, consign: Number(it.consign) || 0, total: totalQty(it) }; }
+function stockValueOf(it){ return acctOf(it) === '자산' ? itemStockValue(it) : 0; }
+function csvCell(v){ var s = (v === null || v === undefined) ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function buildStockCsv(items){
+  var withLoc = items.some(function(it){ return String(it.location || '').trim() !== ''; });
+  var withNote = items.some(function(it){ return String(it.note || '').trim() !== ''; });
+  var head = ['ID','품목명','카테고리','회계구분','단위','사무실','위탁','총재고','기준원가','재고금액'];
+  if(withLoc) head.push('보관위치');
+  if(withNote) head.push('메모');
+  var lines = [head.join(',')];
+  items.forEach(function(it){
+    var q = stockQtyOf(it);
+    var row = [it.id, it.name, it.category || '', acctLabel(acctOf(it)), it.unit || '', q.office, q.consign, q.total,
+      round2(costBasis(it)), round2(stockValueOf(it))];
+    if(withLoc) row.push(String(it.location || ''));
+    if(withNote) row.push(String(it.note || ''));
+    lines.push(row.map(csvCell).join(','));
+  });
+  return '\uFEFF' + lines.join('\r\n') + '\r\n';
+}
+function buildPrintHtml(){
+  var items = stockItemsSorted();
+  var s = state.summary;
+  var officeSum = 0, consignSum = 0, qtySum = 0, valueSum = 0;
+  var rows = items.map(function(it){
+    var q = stockQtyOf(it), t = acctOf(it), val = stockValueOf(it);
+    officeSum += q.office; consignSum += q.consign; qtySum += q.total; valueSum += val;
+    return '<tr data-item="' + esc(it.id) + '">' +
+      '<td class="c pa-id">' + esc(it.id) + '</td>' +
+      '<td class="name">' + esc(it.name) + '</td>' +
+      '<td class="c">' + esc(it.category || '') + '</td>' +
+      '<td class="c">' + esc(acctLabel(t)) + '</td>' +
+      '<td class="num pa-office">' + fmt(q.office) + '</td>' +
+      '<td class="num pa-consign">' + fmt(q.consign) + '</td>' +
+      '<td class="num pa-total">' + fmt(q.total) + '</td>' +
+      '<td class="c pa-unit">' + esc(it.unit || '') + '</td>' +
+      '<td class="num pa-cost">' + fmt(costBasis(it)) + '</td>' +
+      '<td class="num pa-value">' + (t === '자산' ? fmt(val) : '—') + '</td></tr>';
+  }).join('');
+  var u = state.user || {};
+  var d = new Date();
+  var stamp = d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  return '<div class="pa-head"><h1>해볼락 재고 현황표</h1>' +
+    '<div class="pa-meta">기준일시 <b>' + esc(stamp) + ' (KST)</b><br>원본 2027년_해볼락_재고원장 · 재고 API v' + esc(state.version || '-') + ' · 출력자 ' + esc(u.name || '-') + ' (' + esc(u.email || state.mode || '-') + ')</div></div>' +
+    '<div class="pa-summary"><span>총 품목 <b>' + items.length + '종</b></span><span>총 재고금액 <b>' + fmtWon(s.inventoryValue) + '</b></span><span>보관 제외 <b>' + (s.archivedCount || 0) + '종</b></span><span>회계구분 재고 ' + (s.assetCount || 0) + '종 · 비회계 ' + (s.nonAccountingCount || 0) + '종 · 유형자산 ' + (s.fixedAssetCount || 0) + '종</span><span>창고: 사무실 + 위탁</span></div>' +
+    '<table class="pa-table"><thead><tr><th>ID</th><th>품목명</th><th>카테고리</th><th>회계구분</th><th>사무실</th><th>위탁</th><th>총재고</th><th>단위</th><th>기준원가</th><th>재고금액</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody>' +
+    '<tfoot><tr class="pa-total"><td colspan="4">합계 (' + items.length + '종)</td><td class="num pa-sum-office">' + fmt(officeSum) + '</td><td class="num pa-sum-consign">' + fmt(consignSum) + '</td><td class="num pa-sum-qty">' + fmt(qtySum) + '</td><td></td><td></td><td class="num pa-sum-value">' + fmtWon(valueSum) + '</td></tr></tfoot></table>' +
+    '<p class="pa-note">재고금액 = 총재고 × 기준원가(없으면 평균 매입단가) — 회계구분 재고만 집계, 비회계·유형자산은 합계 제외(—). 총재고 합계는 단위가 다른 품목을 더한 참고값입니다.<br>' +
+    '유형자산 장부가액(참고) ' + fmtWon(s.fixedAssetBookValue) + ' (취득가액 ' + fmtWon(s.fixedAssetCost) + ' − 감가상각누계액 ' + fmtWon(s.fixedAssetAccumDepr) + ' · ' + (s.fixedAssetCount || 0) + '종) · 보관 품목 ' + (s.archivedCount || 0) + '종은 목록에서 제외</p>' +
+    '<div class="pa-foot"><span>해볼락 재고 관리 · stock.haebollag.com</span><span>기준일시 기준 현재 재고 · 활성 품목만</span></div>';
+}
+function populatePrintArea(){ var el = document.getElementById('printArea'); if(!el) return null; el.innerHTML = buildPrintHtml(); return el; }
+function openExportSheet(){
+  var s = state.summary;
+  openSheet(
+    sheetHead('재고 출력') +
+    '<p class="sheet-item">지금 활성 품목 ' + s.activeCount + '종 전체<small>보관 ' + s.archivedCount + '종은 제외 · 회계구분·카테고리 필터와 상관없이 전체 활성 품목 기준이에요.</small></p>' +
+    '<div class="export-opts" id="exportSheet">' +
+      '<button type="button" class="export-opt primary" id="optPrintStock" data-act="printStock"><b>🖨️ 재고 현황표 인쇄 / PDF</b>' +
+        '<small>A4 가로 표 · 품목·카테고리·회계구분 · 사무실/위탁 수량 · 총재고 · 단위 · 기준원가 · 재고금액 · 합계 · 기준일시</small></button>' +
+      '<button type="button" class="export-opt" id="optStockCsv" data-act="downloadStockCsv"><b>📥 현재 재고 목록 CSV</b>' +
+        '<small>엑셀에서 바로 열리는 UTF-8 CSV · 파일명 해볼락_현재재고_YYYY-MM-DD.csv</small></button>' +
+    '</div>' +
+    '<p class="sheet-note">인쇄 창에서 대상을 ‘PDF로 저장’으로 고르면 PDF 파일로 받을 수 있어요. CSV·현황표 모두 보관 품목은 빠지고 활성 품목만 나와요.</p>'
+  );
+}
+function printStockView(){
+  var el = populatePrintArea(); if(!el) return;
+  toast('재고 현황표를 인쇄용으로 준비했어요');
+  try{ window.print(); }catch(e){}
+}
+function downloadStockCsv(){
+  var items = stockItemsSorted(); var csv = buildStockCsv(items);
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  var url = URL.createObjectURL(blob); var a = document.createElement('a');
+  a.href = url; a.download = '해볼락_현재재고_' + (state.today || todayStr()) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+  toast('현재 재고 목록 CSV를 내려받았어요 (' + items.length + '종)');
+}
+
 /* ───────────── 렌더: 접근 권한 없음 ───────────── */
 function blockedHtml(){
   return '<div class="gate"><a class="back gate-back" href="https://work.haebollag.com">‹ 업무 포털</a><div class="gate-card">' +
@@ -616,7 +753,10 @@ function homeHtml(){
        '<div class="hero-sub">품목 ' + s.activeCount + '종 · ' + (s.lowCount ? '부족 ' + s.lowCount + '종 확인 필요' : '부족 품목 없음') + '</div>' +
        '<div class="hero-fa"><span>유형자산 장부가액</span><b id="heroFixedBook">' + fmtWon(s.fixedAssetBookValue) + '</b></div></section>';
   h += '<div class="addrow"><button type="button" class="archive-btn' + (state.archiveOpen ? ' on' : '') + '" id="archiveBtn" data-act="toggleArchive" aria-pressed="' + (state.archiveOpen ? 'true' : 'false') + '" aria-controls="archivePanel">🗃️ 보관함 <span class="cnt" id="archiveCount">' + s.archivedCount + '</span></button>' +
-       '<button type="button" class="add-item-btn" data-act="openAddItem">+ 품목 추가</button></div>';
+       '<div class="addrow-actions">' +
+         '<button type="button" class="export-btn" id="exportBtn" data-act="openExport" aria-haspopup="dialog">🖨️ 출력</button>' +
+         '<button type="button" class="add-item-btn" data-act="openAddItem">+ 품목 추가</button>' +
+       '</div></div>';
   h += '<div class="acct-chips" role="tablist" aria-label="회계구분 필터">' + ACCT_FILTERS.map(function(f){
     var on = (state.acctFilter === f);
     var cnt = acctChipCount(f);
@@ -1149,6 +1289,7 @@ document.addEventListener('click', function(e){
   if(act === 'toggleArchive'){ state.archiveOpen = !state.archiveOpen; state.dupConflict = null; render(); return; }
   if(act === 'moreHistory'){ state.histLimit += 200; render(); return; }
   if(act === 'openAddItem'){ if(state.loading) return; openAddItem(); return; }
+  if(act === 'openExport'){ openExportSheet(); return; }
 
   var id = el.dataset.id;
   if(act === 'openReceive'){ openReceive(id); return; }
@@ -1415,6 +1556,8 @@ document.addEventListener('click', function(e){
     copyText(tsv).then(function(){ toast('엑셀에 붙여넣을 4숫자를 복사했어요'); }).catch(function(){ toast('복사에 실패했어요. 아래 CSV를 받아 주세요'); });
     return;
   }
+  if(act === 'printStock'){ closeSheet(); printStockView(); return; }
+  if(act === 'downloadStockCsv'){ closeSheet(); downloadStockCsv(); return; }
   if(act === 'downloadCsv'){
     var m2 = computeMonthly(); var csv = buildCsv(m2.rows);
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -1578,6 +1721,9 @@ window.addEventListener('beforeinstallprompt', function(e){
 window.addEventListener('appinstalled', function(){
   deferredInstall = null; installAccepted = true; closeInstallGuide(); toast('앱이 설치되었어요'); refreshInstallUI();
 });
+
+/* 인쇄 직전(Ctrl+P 등)에도 최신 재고로 인쇄용 DOM을 다시 채운다 */
+window.addEventListener('beforeprint', function(){ populatePrintArea(); });
 
 /* 서비스워커 등록 */
 if('serviceWorker' in navigator){

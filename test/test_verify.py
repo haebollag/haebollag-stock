@@ -115,7 +115,7 @@ print('== [0] 정적 파일 · 워커 보존 ==')
 t.ok('monday' not in html_src.lower(), 'index.html: monday 잔재 0')
 t.ok('API 토큰을 입력' not in html_src and 'tokenUrl' not in html_src and 'gateToken' not in html_src, 'index.html: 토큰 게이트 코드 제거')
 t.ok("fetch(API_URL" in html_src or "fetch(API_URL," in html_src, 'index.html: /api fetch 사용')
-t.ok('api.monday.com' not in sw_src and "haebollag-stock-v10" in sw_src and "haebollag-stock-v9" not in sw_src and "haebollag-stock-v8" not in sw_src and "haebollag-stock-v7" not in sw_src, 'sw.js: 캐시 v10 · monday 제거')
+t.ok('api.monday.com' not in sw_src and "haebollag-stock-v11" in sw_src and "haebollag-stock-v10" not in sw_src and "haebollag-stock-v9" not in sw_src and "haebollag-stock-v8" not in sw_src and "haebollag-stock-v7" not in sw_src, 'sw.js: 캐시 v11 · monday 제거')
 t.ok("/api" in sw_src and "url.pathname === '/api'" in sw_src, 'sw.js: /api 캐시 제외')
 t.ok("connect-src 'self'" in headers_src and 'monday' not in headers_src, "_headers: CSP connect-src 'self'")
 t.ok(worker_src.startswith(proxy_src), '_worker.js: cloudflare/proxy-function.js 소스 그대로 포함')
@@ -164,6 +164,20 @@ t.ok('품목 보관 (0으로 정정 후 숨김)' in html_src and '현재 재고 
 t.ok("api('archiveItem', { itemId: ita.id, zeroOut: true, reason: '품목 보관 정리 (0 정정 · 로스 제외)', zeroMemo: '보관 정리 — 재고 0 정정 (로스 제외)' })" in html_src, 'index.html: 재고 있는 품목 보관은 archiveItem zeroOut:true 한 번으로 호출')
 t.ok('id="addDupBox"' in html_src and 'id="editDupBox"' in html_src and 'id="archiveDupBox"' in html_src and '>수정 열기</button>' in html_src, 'index.html: 품목 추가·수정·복원(보관함) 모두 중복 안내 + 「수정 열기」 버튼')
 t.ok("err.details || null" in html_src and 'function ApiError(code, message, details)' in html_src, 'index.html: ApiError 가 서버 error.details 를 보존')
+
+# 재고 출력 — 홈 🖨️ 출력 버튼 · 출력 선택 시트 · A4 인쇄/PDF · 현재 재고 목록 CSV (2026-12-31)
+t.ok('id="exportBtn"' in html_src and 'data-act="openExport"' in html_src and '🖨️ 출력' in html_src and "class=\"addrow-actions\"" in html_src,
+     'index.html: 홈 상단 .addrow 안 🖨️ 출력 버튼(openExport) · 보관함/+ 품목 추가와 한 줄')
+t.ok('function openExportSheet()' in html_src and 'id="exportSheet"' in html_src and 'data-act="printStock"' in html_src and 'data-act="downloadStockCsv"' in html_src and '재고 현황표 인쇄 / PDF' in html_src and '현재 재고 목록 CSV' in html_src,
+     'index.html: 출력 선택 시트(openExportSheet) — 재고 현황표 인쇄 / PDF · 현재 재고 목록 CSV 두 버튼')
+t.ok('stockOutBox' not in html_src and 'stock-out' not in html_src and "data-act=\"downloadCsv\">전체 CSV 다운로드</button>" in html_src,
+     'index.html: 월말 정산 탭에는 중복 출력 블록 없음 · 기존 4숫자 복사 + 전체 CSV 다운로드만 유지')
+t.ok('id="printArea"' in html_src and '@media print{' in html_src and '@page{size:A4 landscape; margin:12mm}' in html_src and 'body>*:not(#printArea){display:none !important}' in html_src and 'thead{display:table-header-group}' in html_src and 'break-inside:avoid' in html_src,
+     'index.html: #printArea + @media print(A4 가로 · 앱 UI 숨김 · thead 반복 · 행 잘림 방지)')
+t.ok('function buildPrintHtml()' in html_src and 'function buildStockCsv(items)' in html_src and 'function downloadStockCsv()' in html_src and "'\\uFEFF' + lines.join('\\r\\n')" in html_src and "'해볼락_현재재고_' + (state.today || todayStr()) + '.csv'" in html_src,
+     'index.html: 인쇄 DOM(buildPrintHtml) · 현재 재고 CSV(UTF-8 BOM · 해볼락_현재재고_YYYY-MM-DD.csv)')
+t.ok("window.addEventListener('beforeprint', function(){ populatePrintArea(); })" in html_src and "if(act === 'printStock'){ closeSheet(); printStockView(); return; }" in html_src and "if(act === 'downloadStockCsv'){ closeSheet(); downloadStockCsv(); return; }" in html_src,
+     'index.html: 인쇄 직전 DOM 갱신(beforeprint) · 출력 선택 후 시트 닫고 실행')
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(headless=True)
@@ -1178,6 +1192,176 @@ with sync_playwright() as pw:
     p8.click('.sheet [data-act="closeSheet"]')
     t.ok(len(errs8) == 0 and len(cerrs8) == 0, 'S20 콘솔/페이지 오류 0 ' + str(cerrs8[:3]) + str(errs8[:3]))
     ctx8.close()
+
+    # ── S21. 홈 🖨️ 출력 버튼 · 출력 선택 시트 · A4 인쇄/PDF · 현재 재고 목록 CSV (2026-12-31) ──
+    print('== [21] 홈 출력 버튼 · 출력 선택 시트 · A4 인쇄/PDF · 현재 재고 목록 CSV ==')
+    import csv as csvmod, io
+    mock9 = MockStockApi(email='himiki@haebollag.com', today=TODAY)
+    seed9 = [
+        {'name': '뾱뾱이 탐험대', 'category': '완제품', 'unit': '개', 'qty': 10, 'avg': 1000, 'baseCost': 1200, 'accountingType': '자산', 'location': 'A선반', 'note': '테스트'},
+        {'name': '마이산이 아니야', 'category': '완제품', 'unit': '개', 'qty': 4, 'avg': 2000, 'baseCost': 0, 'accountingType': '자산'},
+        {'name': 'PLA 필라멘트', 'category': '원자재', 'unit': 'g', 'qty': 500, 'avg': 10, 'baseCost': 0, 'accountingType': '자산'},
+        {'name': '복사용지 A4', 'category': '사무', 'unit': '박스', 'qty': 4, 'avg': 5000, 'baseCost': 0, 'accountingType': '비회계'},
+        {'name': '사무실 모니터', 'category': '사무', 'unit': '대', 'qty': 1, 'avg': 0, 'baseCost': 0, 'accountingType': '유형자산', 'acquiredDate': '2026-03-15', 'acquisitionCost': 350000, 'usefulLife': '5년', 'accumDepr': 120000},
+        {'name': '보관될 품목', 'category': '기타', 'unit': '개', 'qty': 0, 'avg': 1000, 'baseCost': 0, 'accountingType': '자산'},
+    ]
+    ok9 = True
+    for p9s in seed9:
+        st9, _ = mock9.handle({'action': 'createItem', 'payload': p9s})
+        ok9 = ok9 and st9 == 200
+    # 위탁 3개 (사무실 7 · 위탁 3 · 총 10)
+    st9w, _ = mock9.handle({'action': 'stockOut', 'payload': {'itemId': 'IT-0001', 'type': '위탁', 'qty': 3}})
+    # 보관 1종 (재고 0 → 바로 보관)
+    st9a, _ = mock9.handle({'action': 'archiveItem', 'payload': {'itemId': 'IT-0006'}})
+    t.ok(ok9 and st9w == 200 and st9a == 200 and len([x for x in mock9.items if x['status'] == 'active']) == 5 and len([x for x in mock9.items if x['status'] == 'archived']) == 1,
+         'S21 모의 데이터 준비 (활성 5종 · 보관 1종 · IT-0001 위탁 3)')
+    arch_id9 = [x['id'] for x in mock9.items if x['status'] == 'archived'][0]
+    ctx9 = browser.new_context(viewport={'width': 390, 'height': 844}, color_scheme='light')
+    p9 = ctx9.new_page()
+    errs9, cerrs9 = [], []
+    p9.on('pageerror', lambda e: errs9.append(str(e)))
+    p9.on('console', lambda m: cerrs9.append(m.text) if m.type == 'error' else None)
+    p9.route('**/api', make_route(mock9, {'abort': False}))
+    p9.goto(BASE + '/', wait_until='domcontentloaded')
+    wait_loaded(p9)
+    p9.evaluate("() => { window.__printCalls = 0; window.print = function(){ window.__printCalls++; }; }")
+    t.ok(p9.inner_text('#heroInventory').strip() == '₩25,000' and '품목 5종' in p9.inner_text('.hero-sub'), 'S21 홈: 활성 5종 · 재고자산 ₩25,000 (보관 제외): ' + p9.inner_text('#heroInventory').strip() + ' / ' + p9.inner_text('.hero-sub'))
+
+    # S21-1 홈 화면 🖨️ 출력 버튼 노출 · 배치 · 390/320 가로 넘침 0
+    t.ok(p9.locator('.addrow #archiveBtn').count() == 1 and p9.locator('.addrow #exportBtn').count() == 1 and p9.locator('.addrow .add-item-btn').count() == 1,
+         '홈 상단 .addrow 안 보관함 · 🖨️ 출력 · + 품목 추가 3버튼 공존')
+    t.ok(p9.locator('#exportBtn').is_visible() and p9.inner_text('#exportBtn').strip() == '🖨️ 출력', '홈 🖨️ 출력 버튼 표시: ' + p9.inner_text('#exportBtn').strip())
+    t.ok(p9.locator('#exportBtn').get_attribute('data-act') == 'openExport' and p9.locator('#exportBtn').get_attribute('aria-haspopup') == 'dialog', '🖨️ 출력 버튼 접근성(openExport · aria-haspopup=dialog)')
+    geo9 = p9.evaluate("""() => { const r = document.getElementById('exportBtn').getBoundingClientRect(); const a = document.getElementById('archiveBtn').getBoundingClientRect(); const b = document.querySelector('.addrow .add-item-btn').getBoundingClientRect(); return {vw: window.innerWidth, right: Math.round(r.right), left: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height), rowTopA: Math.round(a.top), rowTopR: Math.round(r.top), rowTopB: Math.round(b.top), doc: document.documentElement.scrollWidth - window.innerWidth, aRight: Math.round(a.right)}; }""")
+    t.ok(geo9['right'] <= geo9['vw'] and geo9['h'] >= 34 and max(geo9['rowTopA'], geo9['rowTopR'], geo9['rowTopB']) - min(geo9['rowTopA'], geo9['rowTopR'], geo9['rowTopB']) <= 2 and geo9['aRight'] <= geo9['left'],
+         '390px: 보관함·출력·+ 품목 추가 한 줄 배치(상단 차이 ≤2px) · 화면 안 · 터치 높이 ≥34px ' + str(geo9))
+    t.ok(geo9['doc'] <= 0, '390px 홈: 출력 버튼 포함 가로 넘침 0 ' + str(geo9['doc']))
+    p9.wait_for_timeout(150)
+    p9.screenshot(path=os.path.join(PREVIEW, 'local_17_home_export_btn_390x844.png'))
+
+    # S21-2 출력 선택 시트 — 두 옵션 크고 명확
+    p9.click('#exportBtn')
+    p9.wait_for_selector('#exportSheet', timeout=5000)
+    sh9 = p9.inner_text('.sheet')
+    t.ok('재고 출력' in sh9 and '재고 현황표 인쇄 / PDF' in sh9 and '현재 재고 목록 CSV' in sh9, '출력 선택 시트: 제목 · 두 옵션 문구 ' + sh9.replace('\n', ' | ')[:200])
+    t.ok('활성 품목 5종' in sh9 and '보관 1종' in sh9, '출력 선택 시트: 활성 5종 · 보관 1종 제외 안내')
+    t.ok(p9.locator('#exportSheet .export-opt').count() == 2 and p9.locator('#optPrintStock').inner_text().strip().startswith('🖨️ 재고 현황표 인쇄 / PDF') and p9.locator('#optStockCsv').inner_text().strip().startswith('📥 현재 재고 목록 CSV'),
+         '출력 선택 시트: 옵션 버튼 2개 · 🖨️ 재고 현황표 인쇄 / PDF · 📥 현재 재고 목록 CSV')
+    opt9 = p9.evaluate("""() => { const a = document.getElementById('optPrintStock').getBoundingClientRect(); const b = document.getElementById('optStockCsv').getBoundingClientRect(); const s = document.querySelector('.sheet'); return {aH: Math.round(a.height), bH: Math.round(b.height), aW: Math.round(a.width), bW: Math.round(b.width), sheetOver: s.scrollWidth - s.clientWidth, doc: document.documentElement.scrollWidth - window.innerWidth}; }""")
+    t.ok(opt9['aH'] >= 56 and opt9['bH'] >= 56 and opt9['sheetOver'] <= 0 and opt9['doc'] <= 0, '390px 출력 선택 시트: 옵션 버튼 터치 높이 ≥56px · 가로 넘침 0 ' + str(opt9))
+    t.ok(not p9.locator('#fabAdd').is_visible(), '출력 선택 시트 열림 중 FAB 숨김')
+    p9.wait_for_timeout(250)
+    p9.screenshot(path=os.path.join(PREVIEW, 'local_18_export_sheet_390x844.png'))
+
+    # S21-3 재고 현황표 인쇄 / PDF — 인쇄용 DOM 생성(보관 제외 · 합계 · 창고별 수량 · print CSS)
+    t.ok(p9.evaluate("() => getComputedStyle(document.getElementById('printArea')).display") == 'none', '화면 미디어: #printArea 숨김(display:none)')
+    p9.click('#optPrintStock')
+    p9.wait_for_function("() => document.getElementById('sheetRoot').innerHTML === ''", timeout=5000)
+    t.ok(p9.evaluate('() => window.__printCalls') == 1, '재고 현황표 인쇄 클릭 → window.print() 1회 호출')
+    t.ok(p9.locator('#printArea tr[data-item]').count() == 5, '인쇄 DOM: 활성 품목 5행 (보관 1종 제외)')
+    pa_txt = p9.text_content('#printArea') or ''
+    t.ok('뾱뾱이 탐험대' in pa_txt and '마이산이 아니야' in pa_txt and 'PLA 필라멘트' in pa_txt and '복사용지 A4' in pa_txt and '사무실 모니터' in pa_txt and '보관될 품목' not in pa_txt and p9.locator(f'#printArea tr[data-item="{arch_id9}"]').count() == 0,
+         '인쇄 DOM: 활성 품목만 포함 · 보관 품목 제외')
+    ths9 = [x.strip() for x in p9.locator('#printArea .pa-table thead th').all_inner_texts()]
+    t.ok(ths9 == ['ID', '품목명', '카테고리', '회계구분', '사무실', '위탁', '총재고', '단위', '기준원가', '재고금액'], '인쇄 DOM 표 헤더 10컬럼: ' + str(ths9))
+    row9 = p9.evaluate("""() => { const tr = document.querySelector('#printArea tr[data-item=\"IT-0001\"]'); const c = [...tr.querySelectorAll('td')].map(x => x.textContent.trim()); return c; }""")
+    t.ok(row9 == ['IT-0001', '뾱뾱이 탐험대', '완제품', '재고', '7', '3', '10', '개', '1,200', '12,000'], '인쇄 DOM IT-0001 행: 사무실 7 · 위탁 3 · 총 10 · 단위 개 · 기준원가 1,200 · 재고금액 12,000 ' + str(row9))
+    row9b = p9.evaluate("""() => { const tr = document.querySelector('#printArea tr[data-item=\"IT-0004\"]'); return [...tr.querySelectorAll('td')].map(x => x.textContent.trim()); }""")
+    t.ok(row9b[3] == '비회계' and row9b[9] == '—', '인쇄 DOM 비회계 행: 회계구분 비회계 · 재고금액 — ' + str(row9b))
+    row9c = p9.evaluate("""() => { const tr = document.querySelector('#printArea tr[data-item=\"IT-0005\"]'); return [...tr.querySelectorAll('td')].map(x => x.textContent.trim()); }""")
+    t.ok(row9c[3] == '유형자산' and row9c[9] == '—', '인쇄 DOM 유형자산 행: 회계구분 유형자산 · 재고금액 — ' + str(row9c))
+    tot9 = {
+        'office': (p9.text_content('#printArea .pa-sum-office') or '').strip(), 'consign': (p9.text_content('#printArea .pa-sum-consign') or '').strip(),
+        'qty': (p9.text_content('#printArea .pa-sum-qty') or '').strip(), 'value': (p9.text_content('#printArea .pa-sum-value') or '').strip(),
+        'label': (p9.text_content('#printArea tr.pa-total td') or '').strip(),
+    }
+    t.ok(tot9['office'] == '516' and tot9['consign'] == '3' and tot9['qty'] == '519' and tot9['value'] == '₩25,000' and tot9['label'] == '합계 (5종)',
+         '인쇄 DOM 합계 행: 사무실 516 · 위탁 3 · 총 519 · 재고금액 ₩25,000 · 합계 (5종) ' + str(tot9))
+    t.ok('총 품목 5종' in pa_txt and '총 재고금액 ₩25,000' in pa_txt and '보관 제외 1종' in pa_txt and '기준일시' in pa_txt and '해볼락 재고 현황표' in pa_txt,
+         '인쇄 DOM 머리말: 제목 · 총 품목 5종 · 총 재고금액 ₩25,000 · 보관 제외 1종 · 기준일시')
+    # 인쇄 미디어 CSS 적용 확인 + PDF/PNG 미리보기 저장
+    p9.emulate_media(media='print')
+    pr9 = p9.evaluate("""() => ({ pa: getComputedStyle(document.getElementById('printArea')).display, app: getComputedStyle(document.getElementById('app')).display, bg: getComputedStyle(document.body).backgroundColor, paW: Math.round(document.getElementById('printArea').getBoundingClientRect().width), vw: window.innerWidth })""")
+    t.ok(pr9['pa'] == 'block' and pr9['app'] == 'none' and pr9['paW'] > 0 and not p9.locator('.tabbar').is_visible() and not p9.locator('.topbar').is_visible(),
+         '인쇄 미디어: #printArea block · 앱(헤더·탭·카드) 숨김 ' + str(pr9))
+    p9.emulate_media(media='screen')
+    p9.click('#exportBtn')
+    p9.wait_for_selector('#exportSheet', timeout=5000)
+    p9.click('#optPrintStock')
+    p9.wait_for_function("() => document.getElementById('sheetRoot').innerHTML === ''", timeout=5000)
+    p9.emulate_media(media='print')
+    p9.set_viewport_size({'width': 1122, 'height': 793})
+    p9.wait_for_timeout(150)
+    p9.screenshot(path=os.path.join(PREVIEW, 'local_19_print_preview.png'))
+    pdf_path9 = os.path.join(PREVIEW, 'local_19_print_preview.pdf')
+    p9.pdf(path=pdf_path9, format='A4', landscape=True, print_background=True)
+    t.ok(os.path.exists(pdf_path9) and os.path.getsize(pdf_path9) > 5000, 'A4 가로 인쇄 미리보기 PDF 저장 ' + pdf_path9 + ' (' + str(os.path.getsize(pdf_path9) if os.path.exists(pdf_path9) else 0) + ' bytes)')
+    p9.emulate_media(media='screen')
+    p9.set_viewport_size({'width': 390, 'height': 844})
+    p9.wait_for_timeout(100)
+    t.ok(p9.evaluate('() => window.__printCalls') == 2, '인쇄 버튼 두 번째 클릭 → window.print() 누적 2회')
+
+    # S21-4 현재 재고 목록 CSV — UTF-8 BOM · 컬럼 · 보관 제외 · 행 수 · 파일명
+    p9.click('#exportBtn')
+    p9.wait_for_selector('#exportSheet', timeout=5000)
+    with p9.expect_download() as dl9:
+        p9.click('#optStockCsv')
+    d9 = dl9.value
+    csv_path9 = os.path.join('/workspace/tmp', 'stock_test_current_csv.csv')
+    d9.save_as(csv_path9)
+    raw9 = open(csv_path9, 'rb').read()
+    t.ok(raw9.startswith(b'\xef\xbb\xbf'), '현재 재고 CSV: UTF-8 BOM')
+    t.ok(d9.suggested_filename == f'해볼락_현재재고_{TODAY}.csv', '현재 재고 CSV 파일명 해볼락_현재재고_YYYY-MM-DD.csv: ' + d9.suggested_filename)
+    rows9 = list(csvmod.reader(io.StringIO(raw9.decode('utf-8-sig'))))
+    rows9 = [r for r in rows9 if any(c.strip() for c in r)]
+    t.ok(rows9[0] == ['ID', '품목명', '카테고리', '회계구분', '단위', '사무실', '위탁', '총재고', '기준원가', '재고금액', '보관위치', '메모'], '현재 재고 CSV 헤더 12컬럼(보관위치·메모 포함): ' + str(rows9[0]))
+    t.ok(len(rows9) - 1 == 5, '현재 재고 CSV 데이터 행 수 = 활성 5종 (헤더 제외): ' + str(len(rows9) - 1))
+    ids9 = [r[0] for r in rows9[1:]]
+    t.ok(arch_id9 not in ids9 and sorted(ids9) == ['IT-0001', 'IT-0002', 'IT-0003', 'IT-0004', 'IT-0005'], '현재 재고 CSV: 활성 품목만 · 보관 품목 제외 ' + str(ids9))
+    r1_9 = [r for r in rows9[1:] if r[0] == 'IT-0001'][0]
+    t.ok(r1_9 == ['IT-0001', '뾱뾱이 탐험대', '완제품', '재고', '개', '7', '3', '10', '1200', '12000', 'A선반', '테스트'], '현재 재고 CSV IT-0001 행(회계구분 라벨 재고 · 사무실 7 · 위탁 3 · 총 10 · 기준원가 1200 · 재고금액 12000): ' + str(r1_9))
+    r4_9 = [r for r in rows9[1:] if r[0] == 'IT-0004'][0]
+    t.ok(r4_9[2] == '사무' and r4_9[3] == '비회계' and r4_9[9] == '0', '현재 재고 CSV 비회계 행: 카테고리 사무 · 비회계 · 재고금액 0 ' + str(r4_9))
+    t.ok([r[0] for r in rows9[1:]] == ['IT-0002', 'IT-0001', 'IT-0003', 'IT-0004', 'IT-0005'], '현재 재고 CSV 정렬: 카테고리 순 → 품목명 순 (완제품 마이산→뾱뾱이 · 원자재 · 사무) ' + str([r[0] for r in rows9[1:]]))
+    t.ok('현재 재고 목록 CSV를 내려받았어요 (5종)' in toast_text(p9), 'CSV 내려받기 완료 토스트: ' + toast_text(p9))
+    t.ok(p9.locator('#sheetRoot .sheet').count() == 0, 'CSV 내려받은 뒤 출력 선택 시트 닫힘')
+
+    # S21-5 월말 정산 탭: 기존 4숫자 복사 · 전체 CSV 다운로드만 (중복 출력 블록 없음)
+    click_act(p9, 'switchView', data_view='monthly')
+    t.ok(p9.locator('[data-act="copy4"]').count() == 1 and p9.locator('[data-act="downloadCsv"]').count() == 1, '월말 정산 탭: 4숫자 복사 · 전체 CSV 다운로드 유지')
+    t.ok(p9.locator('#stockOutBox').count() == 0 and p9.locator('[data-act="printStock"]').count() == 0 and p9.locator('[data-act="downloadStockCsv"]').count() == 0 and '재고 현황표 인쇄' not in p9.inner_text('.main'),
+         '월말 정산 탭: 중복된 현재 재고 출력 블록 없음 (진입점은 홈 🖨️ 출력)')
+    t.ok(p9.locator('#exportBtn').count() == 0, '월말 정산 탭에는 홈 출력 버튼 없음')
+    click_act(p9, 'switchView', data_view='home')
+    t.ok(p9.locator('#exportBtn').is_visible(), '홈 복귀 → 🖨️ 출력 버튼 표시')
+
+    # S21-6 320px 좁은 화면: 버튼 한 줄/줄바꿈 안에서 가로 넘침 0 · 시트 넘침 0
+    p9.set_viewport_size({'width': 320, 'height': 640})
+    p9.wait_for_timeout(150)
+    ov9 = p9.evaluate("""() => { const r = document.getElementById('exportBtn').getBoundingClientRect(); const a = document.getElementById('archiveBtn').getBoundingClientRect(); const b = document.querySelector('.addrow .add-item-btn').getBoundingClientRect(); const vw = window.innerWidth; return {doc: document.documentElement.scrollWidth - vw, vw, maxRight: Math.round(Math.max(r.right, a.right, b.right)), h: Math.round(r.height), aTop: Math.round(a.top), rTop: Math.round(r.top), bTop: Math.round(b.top)}; }""")
+    t.ok(ov9['doc'] <= 0 and ov9['maxRight'] <= ov9['vw'] and ov9['h'] >= 30, '320px 홈: 출력 버튼 포함 가로 넘침 0 · 화면 안 · 터치 높이 ≥30px ' + str(ov9))
+    p9.click('#exportBtn')
+    p9.wait_for_selector('#exportSheet', timeout=5000)
+    ov9b = p9.evaluate("""() => { const s = document.querySelector('.sheet'); const o = document.getElementById('exportSheet'); return {doc: document.documentElement.scrollWidth - window.innerWidth, sheet: s.scrollWidth - s.clientWidth, box: o.scrollWidth - o.clientWidth}; }""")
+    t.ok(ov9b['doc'] <= 0 and ov9b['sheet'] <= 0 and ov9b['box'] <= 0, '320px 출력 선택 시트: 가로 넘침 0 ' + str(ov9b))
+    p9.click('.sheet [data-act="closeSheet"]')
+    p9.wait_for_timeout(100)
+
+    # 다크모드에서도 출력 버튼 · 시트 표시
+    ctx9d = browser.new_context(viewport={'width': 390, 'height': 844}, color_scheme='dark')
+    p9d = ctx9d.new_page()
+    p9d.route('**/api', make_route(mock9, {'abort': False}))
+    p9d.goto(BASE + '/', wait_until='domcontentloaded')
+    wait_loaded(p9d)
+    t.ok(p9d.locator('#exportBtn').is_visible() and p9d.inner_text('#exportBtn').strip() == '🖨️ 출력', '다크모드: 홈 🖨️ 출력 버튼 표시')
+    p9d.click('#exportBtn')
+    p9d.wait_for_selector('#exportSheet', timeout=5000)
+    t.ok(p9d.locator('#exportSheet .export-opt').count() == 2, '다크모드: 출력 선택 시트 옵션 2개')
+    sw9d, iw9d = p9d.evaluate('() => [document.documentElement.scrollWidth, window.innerWidth]')
+    t.ok(sw9d <= iw9d, f'다크모드 390px 가로 넘침 0 ({sw9d} <= {iw9d})')
+    ctx9d.close()
+    t.ok(len(errs9) == 0 and len(cerrs9) == 0, 'S21 콘솔/페이지 오류 0 ' + str(cerrs9[:3]) + str(errs9[:3]))
+    ctx9.close()
 
     browser.close()
 

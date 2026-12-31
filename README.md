@@ -14,6 +14,7 @@ https://stock.haebollag.com
 - **monday.com 토큰 게이트는 제거됐다.** 팀원은 Google 로그인(Access)만 하면 되고, API 토큰·보드 ID 가 없다.
 - 화면은 `POST /api { action, payload }` 만 호출한다 — `me` · `listItems` · `listLog` · `createItem` · `updateItem` · `stockIn` · `stockOut` · `adjustStock` · `archiveItem` · `restoreItem`
 - **카테고리 5종 · 카테고리 필터 · 플로팅 `+` 버튼(FAB)** — 카테고리는 `완제품·원자재·사무·행사·기타` 5종(설정 시트 `categories`, 2026-12-31 확정 · `장비`는 회계구분 `유형자산`과 겹쳐 제외). 홈에 회계구분 칩 아래 **카테고리 필터 칩 줄**(`전체` + 설정 카테고리 + 기존 품목이 쓰는 예전 값)이 있고 390px에서 줄바꿈으로 전부 보인다(회계구분 필터와 조합 가능 · 카운트는 현재 회계구분 필터 기준). 품목이 목록 밖 예전 카테고리 값을 쓰고 있어도 필터에 나타나고, `품목 수정` 은 그 값을 그대로 둔 채 저장할 수 있다(`updateItem` 은 현재 값을 유지하면 목록 검증을 건너뜀 · 다른 값으로 바꿀 때만 5종 중에서 고름). 홈 오른쪽 아래 **플로팅 `+` 버튼(`#fabAdd`)** 은 목록을 끝까지 내려도 항상 보이고(탭바 위 · `env(safe-area-inset-bottom)` 반영), 누르면 품목 추가 시트가 열린다. 시트 열림(`body.no-scroll`)·보관함 열림·다른 탭에서는 숨김. 하단 목록이 가리지 않도록 `main` 하단 padding 156px + safe-area. 상단 `보관함`·`+ 품목 추가` 버튼은 그대로 유지.
+- **재고 출력(홈 `🖨️ 출력` 버튼)** — 홈 상단 `.addrow`(`🗃️ 보관함 N` · `🖨️ 출력` · `+ 품목 추가`)의 `🖨️ 출력` 알약 버튼(`#exportBtn`, `data-act="openExport"`) → 출력 선택 바텀시트(`#exportSheet`)에서 두 가지를 큰 카드로 고른다. 둘 다 **지금 활성 품목 전체**(회계구분·카테고리 필터 무관 · 보관 품목 제외) 기준이다. ① `🖨️ 재고 현황표 인쇄 / PDF` — 숨은 `#printArea` 에 인쇄용 DOM(`buildPrintHtml`)을 만들고 `window.print()`(A4 가로 `@page{size:A4 landscape; margin:12mm}` · `@media print` 에서 `body>*:not(#printArea){display:none}` 로 앱 UI 숨김 · `thead` 페이지마다 반복 · 행 잘림 방지). 표 컬럼: `ID·품목명·카테고리·회계구분·사무실·위탁·총재고·단위·기준원가·재고금액`, 머리말에 기준일시·원본·출력자·총 품목/총 재고금액/보관 제외/회계구분별 종수, 하단 `합계 (N종)` 행(사무실·위탁·총재고·재고금액 합계, 비회계·유형자산은 `—`). `beforeprint` 마다 DOM 갱신. ② `📥 현재 재고 목록 CSV` — UTF-8 BOM CSV, 파일명 `해볼락_현재재고_YYYY-MM-DD.csv`, 헤더 `ID,품목명,카테고리,회계구분,단위,사무실,위탁,총재고,기준원가,재고금액`(+ 값이 있을 때만 `보관위치`,`메모`), 정렬은 카테고리 순 → 품목명 순. `월말 정산` 탭은 기존 `엑셀용 4숫자 복사` · `전체 CSV 다운로드`(기간 이력 CSV)만 둔다(중복 출력 블록 없음).
 - **보관함 보기·복원** — 홈 상단 `🗃️ 보관함 (N)` 알약 버튼 → `listItems { includeArchived: true }` 로 받아 활성/보관을 분리(`state.items` / `state.archivedItems`)해 **보관된 품목만** 카드로 보여 준다(품목명·카테고리·회계구분 재고/비회계/유형자산·단위·보관 일시·`복원 (목록으로 꺼내기)`). 보관 품목은 홈 목록·재고 합계·부족 알림에 섞이지 않는다. 복원은 `window.confirm` → `restoreItem { itemId }` → 이력에 `UPDATE / 복원` 배지, 성공 시 홈 목록·보관함 카운트 자동 갱신.
 - **중복 이름은 활성(active) 품목끼리만 차단** — 보관(archived) 품목은 `assertUniqueName_`(GAS)·프런트 중복 검사에서 빠지므로 보관된 품목과 같은 이름으로 바로 신규 등록할 수 있다. 이름 비교는 `nameKey_`(앞뒤 공백 제거·연속 공백 1칸·대소문자 무시)로 정규화한다. 충돌하면 서버가 `error.details.conflict = { id, name, totalQty, unit, status }` 를 함께 돌려주고, 화면(품목 추가·수정·보관함 복원)은 충돌 품목의 **이름·ID·현재 재고**와 `"그 품목을 수정하거나 보관(숨김)하면 같은 이름으로 다시 등록할 수 있어요."` 안내 + 인라인 **`수정 열기`** 버튼을 보여 준다(이름 입력 중에도 실시간 표시).
 - **재고가 남아 있어도 바로 보관** — `품목 수정` 시트 맨 아래에 항상 `품목 보관` 버튼이 있고, 재고(사무실+위탁)가 남아 있으면 **`품목 보관 (0으로 정정 후 숨김)`** 으로 표시한다. 누르면 `"현재 재고 N단위를 0으로 정정(로스 제외)하고 보관함으로 이동합니다. 기록은 남고, 같은 이름으로 다시 등록할 수 있어요."` 확인창 뒤 `archiveItem { itemId, zeroOut: true }` 한 번으로 **재고 0 정정(`ADJUST / 조정` 로그) + 보관(`ARCHIVE / 보관` 로그)** 을 원자적으로 처리한다(로스 제외 · 이력 2줄). 목록 카드에는 삭제·보관 버튼을 두지 않는다.
@@ -32,11 +33,11 @@ https://stock.haebollag.com
 - `_worker.js` — Cloudflare Pages **Advanced Mode Worker** (루트). `cloudflare/proxy-function.js`(소스) + 진입점 래퍼.
 - `_routes.json` — `/api` · `/api/*` 만 Worker 로 보내고 나머지 정적 파일은 `env.ASSETS` 로 그대로 서빙.
 - `cloudflare/proxy-function.js` · `cloudflare/build_worker.py` — 프록시 소스와 `_worker.js` 재생성 스크립트(`python3 cloudflare/build_worker.py`).
-- `manifest.json`, `sw.js` — PWA(설치 가능). 서비스워커는 **네트워크 우선**, `/api`·비GET·타 origin 요청은 가로채지/캐시하지 않음 · 캐시 `haebollag-stock-v10`.
+- `manifest.json`, `sw.js` — PWA(설치 가능). 서비스워커는 **네트워크 우선**, `/api`·비GET·타 origin 요청은 가로채지/캐시하지 않음 · 캐시 `haebollag-stock-v11`.
 - `_headers` — CSP `connect-src 'self'`(monday 제거), nosniff, frame-ancestors none, index/sw no-cache.
 - `.github/workflows/deploy-cloudflare-pages.yml` — main push 시 dist(루트 `*.html`·`*.js`·`*.json`·`_headers` 복사 → `_worker.js`·`_routes.json` 포함) → `wrangler pages deploy --project-name=haebollag-stock`. `index.html`·`_headers` 가 없거나 내부 파일이 섞이면 배포 중단.
-- `test/test_verify.py` + `test/mock_stock_api.py` — 로컬 HTTP + 모의 `/api` + Playwright 검증 (363 PASS / 0 FAIL · `test/run.log`). GAS 순수 함수 스모크 `haebollag-stock-sheets/test/test_stock_gs_smoke.py` 326 PASS / 0 FAIL.
-- `preview/` — 로컬/라이브 스크린샷.
+- `test/test_verify.py` + `test/mock_stock_api.py` — 로컬 HTTP + 모의 `/api` + Playwright 검증 (414 PASS / 0 FAIL · `test/run.log`). GAS 순수 함수 스모크 `haebollag-stock-sheets/test/test_stock_gs_smoke.py` 326 PASS / 0 FAIL.
+- `preview/` — 로컬/라이브 스크린샷(`local_17_home_export_btn_390x844.png` 홈 출력 버튼 · `local_18_export_sheet_390x844.png` 출력 선택 시트 · `local_19_print_preview.pdf`/`.png` A4 가로 인쇄 미리보기).
 
 ## 계산 규칙 (서버 = `haebollag-stock-sheets/gas/Code.gs`)
 - 입고: 가중평균 `(기존수량×기존평균 + 입고수량×입고단가)/(기존수량+입고수량)`, `IN/입고` 로그.
@@ -50,11 +51,12 @@ https://stock.haebollag.com
 - 복원: `restoreItem` 보관(`archived`) 품목만 → `active`. 같은 이름의 활성 품목이 있으면 `CONFLICT`. 이력 `UPDATE / 복원`(수량 변동 0).
 - 월말 4숫자(기간 = 거래일자): 매입액 = Σ IN `변동수량×스냅샷` + Σ CREATE(변동>0) `변동수량×스냅샷` / 매출원가 = Σ OUT·판매 `q×스냅샷` (q = −(변동수량+위탁변동)) / 매출 = Σ q×판매가 / 로스 = 파손 + 실사 감소분 / 기말재고 = `listItems.inventoryValue`(자산만) · 유형자산 장부가액은 참고.
 - 엑셀용 4숫자 TSV 복사 + BOM UTF-8 CSV(`날짜,유형,품목명,품목 ID,수량,매입단가 스냅샷,판매가,마진,거래처·메모,담당자`, 수량 = 변동수량+위탁변동).
+- 현재 재고 출력: 인쇄용 현황표(재고금액 = 총재고 × 기준원가[없으면 평균 매입단가] · 회계구분 재고만 합계 · 총재고 합계는 단위 혼합 참고값) · 현재 재고 CSV(`해볼락_현재재고_YYYY-MM-DD.csv`, UTF-8 BOM).
 
 ## 로컬 검증
 ```bash
 cd test && LD_LIBRARY_PATH=/workspace/.local/sysroot/usr/lib/x86_64-linux-gnu python3 test_verify.py
-# === RESULT: 363 PASS / 0 FAIL ===
+# === RESULT: 414 PASS / 0 FAIL ===
 ```
 
 ## 업무 포털 복귀 버튼
