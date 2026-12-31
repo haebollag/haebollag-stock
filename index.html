@@ -271,6 +271,11 @@ body.no-scroll .fab{display:none}
 .corr-note{font-size:12.5px;color:var(--muted);line-height:1.55;margin:10px 0 2px}
 .corr-note b{color:var(--ink)}
 .corr-body .preview{margin:10px 0}
+.dup-box{border:1px solid var(--bad);background:var(--bad-bg);border-radius:13px;padding:10px 12px;margin:8px 0 10px;font-size:13px;line-height:1.5}
+.dup-box>b{color:var(--bad)}
+.dup-box p{margin:2px 0 6px}
+.dup-box .dup-meta{color:var(--ink);font-weight:600}
+.dup-box .dup-open{margin-top:4px;padding:8px 12px;font-weight:700}
 .corr-body .field input{background:var(--surface)}
 
 /* toast */
@@ -381,7 +386,7 @@ var state = {
   user: null, settings: cloneSettings(DEFAULT_SETTINGS), mode: '', version: '', today: todayStr(),
   items: [], archivedItems: [], logs: [], summary: emptySummary(),
   loaded: false, loading: false, loadError: null, blocked: null,
-  view: 'home', acctFilter: '전체', catFilter: '전체', histFilter: '전체', archiveOpen: false,
+  view: 'home', acctFilter: '전체', catFilter: '전체', histFilter: '전체', archiveOpen: false, dupConflict: null,
   period: { start: monthStartStr(), end: todayStr() },
   busy: false, lastLoadedAt: '', histLimit: 200
 };
@@ -394,7 +399,7 @@ var currentEdit = { id: null, category: '완제품', acct: '자산' };
 function emptySummary(){ return { activeCount:0, archivedCount:0, lowCount:0, inventoryValue:0, fixedAssetCost:0, fixedAssetAccumDepr:0, fixedAssetBookValue:0, fixedAssetCount:0, nonAccountingCount:0, assetCount:0 }; }
 
 /* ───────────── API (/api → Cloudflare Pages Worker → Apps Script) ───────────── */
-function ApiError(code, message){ this.code = code; this.message = message; }
+function ApiError(code, message, details){ this.code = code; this.message = message; this.details = details || null; }
 ApiError.prototype = Object.create(Error.prototype);
 
 function api(action, payload){
@@ -412,7 +417,7 @@ function api(action, payload){
       }
       if(data.ok === true) return data.data || {};
       var err = data.error || {};
-      throw new ApiError(err.code || ('http_' + res.status), err.message || '요청을 처리하지 못했어요.');
+      throw new ApiError(err.code || ('http_' + res.status), err.message || '요청을 처리하지 못했어요.', err.details || null);
     });
   }, function(){
     throw new ApiError('network', '서버에 연결하지 못했어요. 로그인이 만료됐다면 페이지를 새로고침해 다시 로그인해 주세요.');
@@ -468,6 +473,13 @@ function isLow(it){ return !!it.low; }
 function itemStockValue(it){ return Number(it.value)||0; }
 function findItem(id){ for(var i=0;i<state.items.length;i++) if(String(state.items[i].id) === String(id)) return state.items[i]; return null; }
 function findArchivedItem(id){ for(var i=0;i<state.archivedItems.length;i++) if(String(state.archivedItems[i].id) === String(id)) return state.archivedItems[i]; return null; }
+function nameKey(s){ return String(s == null ? '' : s).trim().replace(/\s+/g, ' ').toLowerCase(); }
+function findActiveByName(name){ var k = nameKey(name); for(var i=0;i<state.items.length;i++){ var x = state.items[i]; if(x.status !== 'archived' && nameKey(x.name) === k) return x; } return null; }
+function dupInfoOf(x){ return { id: x.id, name: x.name, totalQty: totalQty(x), unit: x.unit, status: x.status || 'active' }; }
+function conflictFromErr(err, name){ var c = err && err.details && err.details.conflict; if(c && c.id) return c; var ex = findActiveByName(name || ''); return ex ? dupInfoOf(ex) : null; }
+function dupConflictHtml(c){ if(!c) return ''; return '<div class="dup-box" role="alert"><b>이미 같은 이름의 품목이 있어요</b>' + '<p class="dup-meta">‘' + esc(c.name) + '’ · <b>' + esc(c.id) + '</b> · 현재 재고 <b>' + fmt(Number(c.totalQty)||0) + esc(c.unit || '') + '</b></p>' + '<p>그 품목을 수정하거나 보관(숨김)하면 같은 이름으로 다시 등록할 수 있어요.</p>' + '<button type="button" class="btn dup-open" data-act="openEdit" data-id="' + esc(c.id) + '">수정 열기</button></div>'; }
+function showInlineDup(boxId, c){ var el = document.getElementById(boxId); if(!el) return; el.innerHTML = dupConflictHtml(c); if(c && el.scrollIntoView){ try{ el.scrollIntoView({ block: 'nearest' }); }catch(e){} } }
+function liveDupCheck(boxId, name, selfId){ var el = document.getElementById(boxId); if(!el) return; var ex = findActiveByName(name); el.innerHTML = (ex && String(ex.id) !== String(selfId)) ? dupConflictHtml(dupInfoOf(ex)) : ''; }
 function round2(n){ return Math.round(n*100)/100; }
 
 function parseUsefulLifeMonths(text){
@@ -679,7 +691,7 @@ function archiveHtml(){
   var a = state.archivedItems || [];
   var h = '<section class="archive-panel" id="archivePanel" aria-label="보관함">' +
     '<div class="archive-head"><h2 class="sec-title">보관함</h2><span class="archive-count">보관 ' + a.length + '종</span></div>' +
-    '<p class="sub-hint">보관된 품목은 홈 목록·재고 합계·부족 알림에 섞이지 않아요. 복원하면 홈 목록으로 다시 꺼내져요.</p>';
+    '<p class="sub-hint">보관된 품목은 홈 목록·재고 합계·부족 알림에 섞이지 않아요. 복원하면 홈 목록으로 다시 꺼내져요.</p>' + '<div id="archiveDupBox">' + dupConflictHtml(state.dupConflict) + '</div>';
   if(!a.length) return h + '<div class="empty" id="emptyArchive">보관된 품목이 없어요.</div></section>';
   return h + '<div class="cards">' + a.map(archivedCardHtml).join('') + '</div></section>';
 }
@@ -943,12 +955,14 @@ function acctChipsHtml(act, cur){
 }
 function openEdit(id){
   var it = findItem(id); if(!it) return;
+  if(state.dupConflict){ state.dupConflict = null; if(state.archiveOpen) render(); }
   currentEdit.id = String(it.id); currentEdit.category = it.category; currentEdit.acct = acctOf(it);
   var assetDisplay = currentEdit.acct === '유형자산' ? '' : 'display:none';
   openSheet(
     sheetHead('품목 수정') +
     '<p class="sheet-item">' + esc(it.name) + '<small>' + esc(it.id) + ' · 사무실 ' + fmt(it.qty) + esc(it.unit) + ' · 위탁 ' + fmt(it.consign) + esc(it.unit) + '</small></p>' +
     '<label class="field"><span>품목명 *</span><input id="eName" type="text" autocomplete="off" value="' + esc(it.name) + '"></label>' +
+    '<div id="editDupBox"></div>' +
     '<div class="field"><span>회계구분</span><div class="chips" style="margin-top:0" role="radiogroup" aria-label="회계구분">' + acctChipsHtml('pickEditAcct', currentEdit.acct) + '</div></div>' +
     '<div class="field"><span>카테고리</span><div class="chips" style="margin-top:0" role="radiogroup" aria-label="카테고리">' + catChipsHtml('pickEditCat', currentEdit.category, true) + '</div></div>' +
     '<div class="row2">' +
@@ -975,14 +989,15 @@ function openEdit(id){
         '<button type="button" class="btn block" data-act="submitCorrect" data-id="' + esc(it.id) + '">수량 오류 정정 저장</button>' +
       '</div>' +
     '</details>' +
-    (totalQty(it) === 0 ? '<div style="height:8px"></div><button type="button" class="btn danger block" data-act="submitArchive" data-id="' + esc(it.id) + '">품목 보관 (목록에서 숨기기)</button>' : '') +
-    '<p class="sheet-note" style="margin-top:8px">보관은 재고(사무실+위탁)가 0일 때만 돼요. 지금 재고 ' + fmt(totalQty(it)) + esc(it.unit) + '</p>'
+    '<div style="height:8px"></div><button type="button" class="btn danger block" data-act="submitArchive" data-id="' + esc(it.id) + '">' + (totalQty(it) === 0 ? '품목 보관 (목록에서 숨기기)' : '품목 보관 (0으로 정정 후 숨김)') + '</button>' +
+    '<p class="sheet-note" id="archiveNote" style="margin-top:8px">' + (totalQty(it) === 0 ? '보관하면 목록에서 숨겨지고, 같은 이름으로 다시 등록할 수 있어요.' : '지금 재고 ' + fmt(totalQty(it)) + esc(it.unit) + ' — 버튼을 누르면 재고를 0으로 정정(로스 제외)한 뒤 보관해요. 기록은 남고, 같은 이름으로 다시 등록할 수 있어요.') + '</p>'
   );
   var eAcq = document.getElementById('editAcqDate'); if(eAcq) eAcq.value = it.acquiredDate || '';
   var eCost = document.getElementById('editAcqCost'); if(eCost) eCost.value = it.acquisitionCost > 0 ? it.acquisitionCost : '';
   var eLife = document.getElementById('editLife'); if(eLife) eLife.value = it.usefulLife || '';
   var eAccum = document.getElementById('editAccum'); if(eAccum) eAccum.value = it.accumDepr > 0 ? it.accumDepr : '';
   bindAssetInputs('edit');
+  var enInp = document.getElementById('eName'); if(enInp) enInp.addEventListener('input', function(){ liveDupCheck('editDupBox', enInp.value, String(it.id)); });
   var euInp = document.getElementById('eUnit'); if(euInp) euInp.addEventListener('input', function(){ syncUnitChips('editUnitChips', 'eUnit'); });
   syncUnitChips('editUnitChips', 'eUnit');
   var cqInp = document.getElementById('cQty'); if(cqInp) cqInp.addEventListener('input', function(){ updateCorrPreview(it); });
@@ -1035,6 +1050,7 @@ function openAddItem(){
     '<div class="field"><span>회계구분</span><div class="chips" style="margin-top:0" role="radiogroup" aria-label="회계구분">' + acctChipsHtml('pickAddAcct', currentAdd.acct) + '</div></div>' +
     '<div class="field"><span>카테고리</span><div class="chips" style="margin-top:0" role="radiogroup" aria-label="카테고리">' + catChipsHtml('pickAddCat', cat) + '</div></div>' +
     '<label class="field"><span>품목명 *</span><input id="addName" type="text" autocomplete="off" placeholder="예: 뾱뾱이 탐험대"></label>' +
+    '<div id="addDupBox"></div>' +
     '<div class="row2">' +
       '<label class="field"><span>단위</span><input id="addUnit" type="text" autocomplete="off" value="" placeholder="직접 입력 또는 아래 칩 선택"></label>' +
       '<label class="field"><span>부족 기준(적정재고)</span><input id="addMin" type="number" inputmode="decimal" min="0" step="any" value="' + esc(dMin) + '"></label>' +
@@ -1054,7 +1070,7 @@ function openAddItem(){
     '<button type="button" class="btn primary block" data-act="submitAddItem">품목 추가 저장</button>'
   );
   ['addName','addUnit','addMin','addQty','addPrice','addBase','addLoc','addNote'].forEach(function(id){
-    var el = document.getElementById(id); if(el) el.addEventListener('input', updateAddPreview);
+    var el = document.getElementById(id); if(el) el.addEventListener('input', function(){ if(id === 'addName'){ liveDupCheck('addDupBox', el.value, ''); } updateAddPreview(); });
   });
   var auInp = document.getElementById('addUnit'); if(auInp) auInp.addEventListener('input', function(){ syncUnitChips('addUnitChips', 'addUnit'); });
   syncUnitChips('addUnitChips', 'addUnit');
@@ -1130,7 +1146,7 @@ document.addEventListener('click', function(e){
   if(act === 'switchView'){ state.view = el.dataset.view; if(state.view !== 'home') state.archiveOpen = false; render(); return; }
   if(act === 'switchAcct'){ state.acctFilter = el.dataset.acct; state.archiveOpen = false; state.histLimit = 200; render(); return; }
   if(act === 'switchCat'){ state.catFilter = el.dataset.cat || '전체'; state.archiveOpen = false; state.histLimit = 200; render(); return; }
-  if(act === 'toggleArchive'){ state.archiveOpen = !state.archiveOpen; render(); return; }
+  if(act === 'toggleArchive'){ state.archiveOpen = !state.archiveOpen; state.dupConflict = null; render(); return; }
   if(act === 'moreHistory'){ state.histLimit += 200; render(); return; }
   if(act === 'openAddItem'){ if(state.loading) return; openAddItem(); return; }
 
@@ -1264,8 +1280,14 @@ document.addEventListener('click', function(e){
       acquiredDate: readVal('editAcqDate'), acquisitionCost: readNum('editAcqCost'), usefulLife: readVal('editLife'), accumDepr: readNum('editAccum')
     };
     if(!payloadEdit.unit){ toast('단위를 입력해 주세요'); return; }
+    var dupEdit = findActiveByName(pName);
+    if(dupEdit && String(dupEdit.id) !== String(ite.id)){ var dcE = dupInfoOf(dupEdit); showInlineDup('editDupBox', dcE); toast('이미 같은 이름의 품목이 있어요: ' + dcE.name + ' (' + dcE.id + ')'); return; }
     busyRun(el, '저장 중…', function(){
       return api('updateItem', payloadEdit).then(function(){ return refreshAfterChange('품목 정보를 저장했어요'); });
+    }, function(err){
+      var cdup = conflictFromErr(err, pName);
+      if(cdup && String(cdup.id) !== String(ite.id)){ showInlineDup('editDupBox', cdup); toast('이미 같은 이름의 품목이 있어요: ' + cdup.name + ' (' + cdup.id + ')'); return; }
+      toast((err && err.message) || '저장에 실패했어요');
     });
     return;
   }
@@ -1293,23 +1315,36 @@ document.addEventListener('click', function(e){
   }
   if(act === 'submitArchive'){
     var ita = findItem(id); if(!ita) return;
-    if(totalQty(ita) > 0){ toast('재고가 ' + fmt(totalQty(ita)) + ita.unit + ' 남아 있어 보관할 수 없어요'); return; }
-    if(!window.confirm('이 품목을 보관 처리할까요?\n보관하면 목록에서 숨겨져요.')) return;
+    var tqA = totalQty(ita);
+    if(tqA > 0){
+      if(!window.confirm('현재 재고 ' + fmt(tqA) + ita.unit + '를 0으로 정정(로스 제외)하고 보관함으로 이동합니다. 기록은 남고, 같은 이름으로 다시 등록할 수 있어요.')) return;
+      busyRun(el, '보관 중…', function(){
+        return api('archiveItem', { itemId: ita.id, zeroOut: true, reason: '품목 보관 정리 (0 정정 · 로스 제외)', zeroMemo: '보관 정리 — 재고 0 정정 (로스 제외)' }).then(function(){ return refreshAfterChange('재고를 0으로 정정(로스 제외)하고 보관했어요 · 같은 이름으로 다시 등록할 수 있어요'); });
+      });
+      return;
+    }
+    if(!window.confirm('이 품목을 보관 처리할까요?\n보관하면 목록에서 숨겨지고, 같은 이름으로 다시 등록할 수 있어요.')) return;
     busyRun(el, '보관 중…', function(){
-      return api('archiveItem', { itemId: ita.id, reason: '보관 처리' }).then(function(){ return refreshAfterChange('품목을 보관 처리했어요'); });
+      return api('archiveItem', { itemId: ita.id, reason: '보관 처리' }).then(function(){ return refreshAfterChange('품목을 보관 처리했어요 · 같은 이름으로 다시 등록할 수 있어요'); });
     });
     return;
   }
   if(act === 'submitRestore'){
     var itrs = findArchivedItem(id); if(!itrs) return;
     if(!window.confirm('‘' + itrs.name + '’ 품목을 보관함에서 꺼내 홈 목록으로 복원할까요?')) return;
+    state.dupConflict = null;
     busyRun(el, '복원 중…', function(){
       return api('restoreItem', { itemId: itrs.id }).then(function(){
+        state.dupConflict = null;
         toast('보관함에서 복원했어요 · 홈 목록에 다시 표시돼요');
         return loadAll().then(function(){
           if(state.archiveOpen && (!state.archivedItems || !state.archivedItems.length)){ state.archiveOpen = false; render(); }
         });
       });
+    }, function(err){
+      var cdup = conflictFromErr(err, itrs.name);
+      if(err && err.code === 'CONFLICT' && cdup){ state.dupConflict = cdup; toast(err.message || '같은 이름의 품목이 있어요'); render(); return; }
+      toast((err && err.message) || '복원에 실패했어요');
     });
     return;
   }
@@ -1330,8 +1365,8 @@ document.addEventListener('click', function(e){
     if(state.busy) return;
     var anName = readVal('addName');
     if(!anName){ toast('품목명을 입력해 주세요'); var anEl = document.getElementById('addName'); if(anEl) anEl.focus(); return; }
-    var dup = state.items.some(function(x){ return String(x.name || '').trim().toLowerCase() === anName.toLowerCase(); });
-    if(dup){ toast('이미 같은 이름의 품목이 있어요: ' + anName); return; }
+    var dupIt = findActiveByName(anName);
+    if(dupIt){ var dcA = dupInfoOf(dupIt); showInlineDup('addDupBox', dcA); toast('이미 같은 이름의 품목이 있어요: ' + dcA.name + ' (' + dcA.id + ')'); return; }
     var anCat = currentAdd.category, anAcct = currentAdd.acct;
     var anUnit = readVal('addUnit');
     if(!anUnit){ toast('단위를 선택하거나 입력해 주세요'); var anUnitEl = document.getElementById('addUnit'); if(anUnitEl) anUnitEl.focus(); return; }
@@ -1368,6 +1403,8 @@ document.addEventListener('click', function(e){
     }).catch(function(err){
       state.busy = false;
       el.textContent = oldLabel; el.disabled = false;
+      var cdup = conflictFromErr(err, anName);
+      if(cdup && (err.code === 'VALIDATION' || err.code === 'CONFLICT')){ showInlineDup('addDupBox', cdup); toast('이미 같은 이름의 품목이 있어요: ' + cdup.name + ' (' + cdup.id + ')'); return; }
       var emsg = (err && err.message) ? err.message : '알 수 없는 오류';
       toast('품목을 추가하지 못했어요 · ' + emsg);
     });
@@ -1390,11 +1427,12 @@ document.addEventListener('click', function(e){
   }
 });
 
-function busyRun(btn, label, fn){
+function busyRun(btn, label, fn, onError){
   if(state.busy) return;
   state.busy = true; var old = btn.textContent; btn.textContent = label; btn.disabled = true;
   Promise.resolve().then(fn).catch(function(err){
     state.busy = false; btn.textContent = old; btn.disabled = false;
+    if(onError){ onError(err); return; }
     toast((err && err.message) || '저장에 실패했어요');
   }).then(function(){ state.busy = false; });
 }
